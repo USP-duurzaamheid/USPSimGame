@@ -1,14 +1,28 @@
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using USPSimGame.Components;
 using USPSimGame.Data;
 using USPSimGame.Services;
+using USPSimGame.Services.Auth;
+using USPSimGame.Services.PlayerSessions;
+using USPSimGame.Services.GameSessions;
+using USPSimGame.Services.Teams;
+using USPSimGame.Services.Plans;
 using USPSimGame.Services.Costing;
 using USPSimGame.Services.Layers;
-using USPSimGame.Services.Plans;
-using USPSimGame.Services.Presets;
+using USPSimGame.Data.Seeding;
+using Microsoft.AspNetCore.Identity;
+using USPSimGame.Data.Entities;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+
 
 var builder = WebApplication.CreateBuilder(args);
+
+
+
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -16,6 +30,7 @@ builder.Services.AddRazorComponents()
     .AddHubOptions(options =>
     {
         options.MaximumReceiveMessageSize = 50 * 1024 * 1024; // 50 MB
+
     });
 
 builder.Services.AddServerSideBlazor().AddCircuitOptions(options => options.DetailedErrors = true);
@@ -28,12 +43,52 @@ builder.Services.AddDbContextFactory<AppDbContext>(options =>
     options.UseNpgsql(connectionString)
            .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
 
+
+// Setup UserManager and connect layer 1 & 2
+builder.Services
+.AddIdentityCore<ApplicationUser>(options =>
+    {
+        options.Password.RequiredLength = 8;
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddSignInManager();
+
+// builder.Services.AddIdentity<ApplicationUser, IdentityRole>();
+
+// Add Identity Services
+builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme).AddCookie(IdentityConstants.ApplicationScheme, options =>
+{
+    options.LoginPath = "/login-user";
+    options.Cookie.HttpOnly = true;
+    options.AccessDeniedPath = "/Error";
+
+
+});
+builder.Services.AddAuthorization(); // Add authentication DI to resolve auth states throughout the application
+builder.Services.AddCascadingAuthenticationState();
+
+// Bad article: https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity?view=aspnetcore-10.0&tabs=visual-studio
+
+//Good article: https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity-api-authorization?view=aspnetcore-10.0
+
 // Register Application Services
+builder.Services.Configure<PasswordHasherOptions>(options => options.IterationCount = 600000);
 builder.Services.AddSingleton<IPasswordHasher, PasswordHasherService>();
+// Sets 
+
 builder.Services.AddSingleton<IGameSessionNotifierService, GameSessionNotifierService>();
 builder.Services.AddSingleton<ITeamNotifierService, TeamNotifierService>();
 builder.Services.AddSingleton<IPlanNotifierService, PlanNotifierService>();
-builder.Services.AddScoped<IPresetFileService, PresetFileService>();
+builder.Services.AddSingleton<IJoinCodeGenerator, JoinCodeGenerator>();
+builder.Services.AddSingleton<JoinCodeAllocator>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IJoinAttemptLimiter, JoinAttemptLimiter>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ClientConnectionInfo>();
+builder.Services.AddScoped<CircuitHandler, ClientConnectionCircuitHandler>();
+
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IGameSessionService, GameSessionService>();
 builder.Services.AddScoped<ITeamService, TeamService>();
@@ -46,13 +101,10 @@ builder.Services.AddScoped<USPSimGame.Services.Simulation.ISimulationOrchestrato
 builder.Services.AddScoped<USPSimGame.Services.Simulation.IKpiChartDataService, USPSimGame.Services.Simulation.KpiChartDataService>();
 builder.Services.AddSingleton<USPSimGame.Services.Simulation.ISimulatorModule, USPSimGame.Services.Simulation.Modules.SampleEnergySimulatorModule>();
 builder.Services.AddHostedService<USPSimGame.Services.Simulation.GameLoopBackgroundService>();
-builder.Services.AddScoped<CreatorAuthState>();
 builder.Services.AddScoped<PlayerSessionState>();
 
 // Register Building Service & Map Layer Strategy Providers
-builder.Services.AddHttpClient<BuildingService>();
-builder.Services.AddTransient<IBuildingService>(sp => sp.GetRequiredService<BuildingService>());
-builder.Services.AddTransient<IMapLayerProvider>(sp => sp.GetRequiredService<BuildingService>());
+
 
 builder.Services.AddHttpClient<LianderElektraService>();
 builder.Services.AddTransient<IMapLayerProvider>(sp => sp.GetRequiredService<LianderElektraService>());
@@ -76,7 +128,10 @@ var app = builder.Build();
 // Automatically apply EF Core database migrations at application startup with retry loop
 using (var scope = app.Services.CreateScope())
 {
+
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
     int maxRetries = 10;
     for (int retry = 1; retry <= maxRetries; retry++)
@@ -86,6 +141,8 @@ using (var scope = app.Services.CreateScope())
             logger.LogInformation("Applying EF Core database migrations (attempt {Attempt}/{MaxRetries})...", retry, maxRetries);
             await dbContext.Database.MigrateAsync();
             logger.LogInformation("EF Core database migrations applied successfully.");
+            await Seeder.AsyncRoles(roleManager, userManager);
+
             break;
         }
         catch (Exception ex)
@@ -126,7 +183,6 @@ if (!app.Environment.IsDevelopment())
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
-app.UseAntiforgery();
 
 // Minimal API Endpoint to stream pre-cached layer GeoJSON payloads directly to browser
 app.MapGet("/api/layers/{sessionId:int}/{layerKey}", async (int sessionId, string layerKey, AppDbContext db) =>
@@ -141,7 +197,7 @@ app.MapGet("/api/layers/{sessionId:int}/{layerKey}", async (int sessionId, strin
     }
 
     return Results.Content(layer.CachedDataContent, "application/json");
-});
+}); // Stedin stuff
 
 app.MapGet("/api/teams/session/{sessionId:int}", async (int sessionId, ITeamService teamService) =>
 {
@@ -156,8 +212,26 @@ app.MapGet("/api/layers/{sessionId:int}/implemented-features", async (int sessio
     return Results.Content(geoJson, "application/json");
 });
 
+app.MapPost("/user-logout", async (HttpContext context) =>
+{
+    // A null check on context.User in unnecessary because it's needed to authorisze the request, this doesn't get executed if there is no context.
+    if (context.User.IsInRole("Creator") || context.User.IsInRole("Player")) await context.SignOutAsync(IdentityConstants.ApplicationScheme);
+    return Results.Redirect("/");
+
+}).RequireAuthorization();
+
+
 app.MapStaticAssets();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+
+app.UseAntiforgery(); // Anti forgery cookie needs to be set later in the middleware pipeline then both auth pipelines
+
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+
 
 app.Run();

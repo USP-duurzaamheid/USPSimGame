@@ -1,15 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using USPSimGame.Data.Entities;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 
 namespace USPSimGame.Data;
 
-public class AppDbContext : DbContext
+public class AppDbContext : IdentityDbContext<ApplicationUser>
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
     }
 
-    public DbSet<User> Users => Set<User>();
+    public DbSet<User> LegacyUser => Set<User>();
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<GameSession> GameSessions => Set<GameSession>();
     public DbSet<PlayerSession> PlayerSessions => Set<PlayerSession>();
@@ -29,7 +30,7 @@ public class AppDbContext : DbContext
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.Entity<User>().HasData(
-            new User { Id = 1, Username = "Admin", Email = "harald.warmelink@hu.nl", PasswordHash = "AQAAAAIAAYagAAAAEKstQTVmO/0bmR5/P2B+mTIYP9Ju76yHdGFRYt7uq9Im2XkmV3pwZpvDAMTmlgzY3w==" }
+            new User { Id = 1, Username = "admin", Email = "harald.warmelink@hu.nl", PasswordHash = "AQAAAAIAAYagAAAAEITB3XoBD9OUNfCEFQjdACjOmvavSu6DAGcOCZui+ELzkJlD0TPulJwrfEH7Bdajfg==" }
         );
 
         modelBuilder.Entity<Team>()
@@ -41,6 +42,14 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<GameSession>()
             .Property(s => s.State)
             .HasConversion<string>();
+
+        modelBuilder.Entity<GameSession>()
+            .Property(s => s.JoinCode)
+            .HasMaxLength(GameSession.JoinCodeLength);
+
+        modelBuilder.Entity<GameSession>()
+            .HasIndex(s => s.JoinCode)
+            .IsUnique();
 
         modelBuilder.Entity<MapLayerDefinition>()
             .Property(l => l.LayerType)
@@ -132,18 +141,6 @@ public class AppDbContext : DbContext
             new MapLayerDefinition
             {
                 Id = 1,
-                Key = "pdok-3dbag-buildings",
-                Name = "3D BAG Buildings",
-                Description = "3D building footprints, roof shapes, heights, and volumes from 3D BAG (Kadaster/TU Delft).",
-                LayerType = MapLayerType.VectorGeoJson,
-                Category = MapLayerCategory.Buildings,
-                IsEnabledByDefault = true,
-                TranslatorTags = null,
-                SimulatorTags = null
-            },
-            new MapLayerDefinition
-            {
-                Id = 2,
                 Key = "liander-open-data-elektra",
                 Name = "Liander Electricity Grid",
                 Description = "Low-, medium-, and high-voltage electricity grid network for Liander service territory.",
@@ -155,7 +152,7 @@ public class AppDbContext : DbContext
             },
             new MapLayerDefinition
             {
-                Id = 3,
+                Id = 2,
                 Key = "stedin-open-data-elektra",
                 Name = "Stedin Regional Electricity Grid",
                 Description = "Complete low-, medium-, and high-voltage electricity cables and transformer stations for Stedin service territory.",
@@ -167,7 +164,7 @@ public class AppDbContext : DbContext
             },
             new MapLayerDefinition
             {
-                Id = 4,
+                Id = 3,
                 Key = "pdok-gwsw-sewage",
                 Name = "Urban Sewage & Drainage Network (PDOK GWSW)",
                 Description = "Municipal urban water, sewage pipes, inspection manholes, and pumping stations from Stichting Rioned GWSW.",
@@ -179,7 +176,7 @@ public class AppDbContext : DbContext
             },
             new MapLayerDefinition
             {
-                Id = 5,
+                Id = 4,
                 Key = "pdok-brk-bestuurlijkegebieden",
                 Name = "Municipal Boundaries (BRK Bestuurlijke Gebieden)",
                 Description = "Official municipal boundaries and administrative jurisdiction borders derived from Kadaster BRK.",
@@ -191,7 +188,7 @@ public class AppDbContext : DbContext
             },
             new MapLayerDefinition
             {
-                Id = 6,
+                Id = 5,
                 Key = "pdok-brk-kadastralekaart",
                 Name = "Cadastral Parcels (BRK Kadastrale Kaart WFS)",
                 Description = "Official cadastral land parcel boundaries, plot sizes, section codes, and parcel numbers from Kadaster BRK.",
