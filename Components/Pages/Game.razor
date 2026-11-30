@@ -93,6 +93,12 @@ else
         <FineToast Fine="@LatestFine" OnClose="CloseFineToast" />
     }
 
+    <!-- Monthly Income Message -->
+    @if (LatestIncomeAmount is double incomeAmount)
+    {
+        <IncomeToast Amount="@incomeAmount" OnClose="CloseIncomeToast" />
+    }
+
     <!-- New Dilemma Pop-up -->
     @if (IncomingDilemma != null)
     {

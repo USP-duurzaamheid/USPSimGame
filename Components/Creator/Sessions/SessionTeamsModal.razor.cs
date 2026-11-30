@@ -37,6 +37,7 @@ public partial class SessionTeamsModal : ComponentBase
     protected string NewTeamName { get; set; } = string.Empty;
     protected string NewTeamColor { get; set; } = "#3b82f6";
     protected int NewTeamAnnualBudgetAllowance { get; set; } = 100;
+    protected int NewTeamMonthlyIncome { get; set; } = 10;
     protected bool IsLoading { get; set; } = true;
 
     // Inline edit state
@@ -44,6 +45,7 @@ public partial class SessionTeamsModal : ComponentBase
     protected string EditingTeamName { get; set; } = string.Empty;
     protected string EditingTeamColor { get; set; } = "#3b82f6";
     protected int EditingTeamAnnualBudgetAllowance { get; set; } = 100;
+    protected int EditingTeamMonthlyIncome { get; set; } = 10;
 
     protected override async Task OnInitializedAsync()
     {
@@ -115,6 +117,7 @@ public partial class SessionTeamsModal : ComponentBase
         NewTeamName = string.Empty;
         NewTeamColor = "#3b82f6";
         NewTeamAnnualBudgetAllowance = 100;
+        NewTeamMonthlyIncome = 10;
     }
 
     protected async Task AddTeamToSessionAsync()
@@ -128,7 +131,8 @@ public partial class SessionTeamsModal : ComponentBase
                     GameSessionId = Session.Id,
                     Name = NewTeamName.Trim(),
                     Color = string.IsNullOrWhiteSpace(NewTeamColor) ? "#3b82f6" : NewTeamColor.Trim(),
-                    AnnualBudgetAllowance = NewTeamAnnualBudgetAllowance
+                    AnnualBudgetAllowance = NewTeamAnnualBudgetAllowance,
+                    MonthlyIncome = NewTeamMonthlyIncome
                 };
 
                 await TeamService.CreateTeamAsync(newTeam);
@@ -149,6 +153,7 @@ public partial class SessionTeamsModal : ComponentBase
         EditingTeamName = team.Name;
         EditingTeamColor = team.Color;
         EditingTeamAnnualBudgetAllowance = (int)team.AnnualBudgetAllowance;
+        EditingTeamMonthlyIncome = (int)team.MonthlyIncome;
     }
 
     protected void CancelEditTeam()
@@ -157,6 +162,7 @@ public partial class SessionTeamsModal : ComponentBase
         EditingTeamName = string.Empty;
         EditingTeamColor = "#3b82f6";
         EditingTeamAnnualBudgetAllowance = 100;
+        EditingTeamMonthlyIncome = 10;
     }
 
     protected async Task SaveEditedTeamAsync()
@@ -171,7 +177,8 @@ public partial class SessionTeamsModal : ComponentBase
                     GameSessionId = Session.Id,
                     Name = EditingTeamName.Trim(),
                     Color = string.IsNullOrWhiteSpace(EditingTeamColor) ? "#3b82f6" : EditingTeamColor.Trim(),
-                    AnnualBudgetAllowance = EditingTeamAnnualBudgetAllowance
+                    AnnualBudgetAllowance = EditingTeamAnnualBudgetAllowance,
+                    MonthlyIncome = EditingTeamMonthlyIncome
                 };
 
                 await TeamService.UpdateTeamAsync(teamToUpdate);

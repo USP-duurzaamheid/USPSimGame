@@ -902,11 +902,17 @@ namespace USPSimGame.Migrations
                     b.Property<double>("InvestmentPointsBalance")
                         .HasColumnType("double precision");
 
+                    b.Property<int>("LastIncomePaidMonth")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("LockedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("LockedBySessionId")
                         .HasColumnType("text");
+
+                    b.Property<double>("MonthlyIncome")
+                        .HasColumnType("double precision");
 
                     b.Property<string>("Name")
                         .IsRequired()

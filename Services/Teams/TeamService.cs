@@ -90,6 +90,7 @@ public class TeamService : ITeamService
         existing.Name = team.Name;
         existing.Color = string.IsNullOrWhiteSpace(team.Color) ? "#3b82f6" : team.Color;
         existing.AnnualBudgetAllowance = team.AnnualBudgetAllowance;
+        existing.MonthlyIncome = team.MonthlyIncome;
 
         await db.SaveChangesAsync();
         return existing;
@@ -290,12 +291,19 @@ public class TeamService : ITeamService
                     annualBudgetAllowance = parsedBudget;
                 }
 
+                double monthlyIncome = 10;
+                if (element.TryGetProperty("MonthlyIncome", out var incomeProp) && incomeProp.TryGetDouble(out var parsedIncome))
+                {
+                    monthlyIncome = parsedIncome;
+                }
+
                 var team = new Team
                 {
                     Name = nameProp.GetString()!.Trim(),
                     Color = colorProp.GetString()!.Trim(),
                     AreaDefinition = areaDefString,
-                    AnnualBudgetAllowance = annualBudgetAllowance
+                    AnnualBudgetAllowance = annualBudgetAllowance,
+                    MonthlyIncome = monthlyIncome
                 };
 
                 teams.Add(team);
@@ -349,7 +357,8 @@ public class TeamService : ITeamService
             Name = t.Name,
             Color = t.Color,
             AreaDefinition = t.AreaDefinition,
-            AnnualBudgetAllowance = t.AnnualBudgetAllowance
+            AnnualBudgetAllowance = t.AnnualBudgetAllowance,
+            MonthlyIncome = t.MonthlyIncome
         }).ToList();
 
         try

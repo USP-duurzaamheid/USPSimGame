@@ -70,6 +70,7 @@ public partial class Game : ComponentBase, IDisposable
     protected string? NewDilemmaCode { get; set; }
     protected List<FineModel> Fines { get; set; } = new();
     protected FineModel? LatestFine { get; set; }
+    protected double? LatestIncomeAmount { get; set; }
 
     protected bool isMapPanelCollapsed { get; set; } = true;
 
@@ -124,6 +125,49 @@ public partial class Game : ComponentBase, IDisposable
     protected void CloseFineToast()
     {
         LatestFine = null;
+    }
+
+    private const int IncomeToastVisibleMs = 6000;
+    private int _incomeToastVersion;
+
+    private async Task HandleMonthlyIncomePaidAsync(int sessionId)
+    {
+        var teamId = PlayerSessionState.CurrentTeam?.Id;
+        if (PlayerSessionState.CurrentGameSession?.Id != sessionId || teamId is not int id) return;
+
+        var team = await TeamService.GetTeamByIdAsync(id);
+        if (team == null || team.MonthlyIncome <= 0) return;
+
+        int version = ++_incomeToastVersion;
+        LatestIncomeAmount = team.MonthlyIncome;
+        await InvokeAsync(StateHasChanged);
+
+        // Fire-and-forget: the notifier awaits handlers one by one, so delaying here would stall the game loop.
+        _ = HideIncomeToastLaterAsync(version);
+    }
+
+    private async Task HideIncomeToastLaterAsync(int version)
+    {
+        try
+        {
+            await Task.Delay(IncomeToastVisibleMs, _previewEventsCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return; // page disposed
+        }
+
+        // Only hide if no newer income toast replaced this one in the meantime.
+        if (version == _incomeToastVersion)
+        {
+            LatestIncomeAmount = null;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    protected void CloseIncomeToast()
+    {
+        LatestIncomeAmount = null;
     }
 
     private void SchedulePreviewEvents()
@@ -235,6 +279,7 @@ public partial class Game : ComponentBase, IDisposable
                     }
                     SessionTeams = await TeamService.GetTeamsByGameSessionAsync(session.Id);
                     TeamNotifier.OnTeamAreaChanged += HandleTeamAreaChangedAsync;
+                    TeamNotifier.OnMonthlyIncomePaid += HandleMonthlyIncomePaidAsync;
                     Notifier.OnGameSessionStateChanged += HandleGameSessionStateChangedAsync;
                     await JSRuntime.InvokeVoidAsync("uspsim2d5.refreshTeamAreas", session.Id);
 
@@ -421,6 +466,7 @@ public partial class Game : ComponentBase, IDisposable
     public void Dispose()
     {
         TeamNotifier.OnTeamAreaChanged -= HandleTeamAreaChangedAsync;
+        TeamNotifier.OnMonthlyIncomePaid -= HandleMonthlyIncomePaidAsync;
         Notifier.OnGameSessionStateChanged -= HandleGameSessionStateChangedAsync;
         _dotNetRef?.Dispose();
         _previewEventsCts.Cancel();

@@ -21,12 +21,17 @@ public partial class StatTeamInfo : ComponentBase, IDisposable
 
     protected double CurrentBalance { get; set; } = 100;
     protected double MonthlyExpenseBurden { get; set; } = 0;
+    protected double MonthlyIncome { get; set; } = 0;
 
     protected string CreditsTooltip
     {
         get
         {
             var tooltip = $"Campus Credits (CC) zijn het budget van je organisatie: hiermee betaal je installaties. Beschikbaar: {CurrentBalance:N0} CC";
+            if (MonthlyIncome > 0)
+            {
+                tooltip += $" · income +{MonthlyIncome:N0} CC per month";
+            }
             if (MonthlyExpenseBurden > 0)
             {
                 tooltip += $" · vaste lasten -{MonthlyExpenseBurden:N1} CC per maand";
@@ -84,6 +89,7 @@ public partial class StatTeamInfo : ComponentBase, IDisposable
             if (team != null)
             {
                 CurrentBalance = team.InvestmentPointsBalance;
+                MonthlyIncome = team.MonthlyIncome;
             }
             MonthlyExpenseBurden = await TeamBudgetService.GetTeamMonthlyExpenseBurdenAsync(TeamId);
         }

@@ -149,6 +149,8 @@ public class GameLoopBackgroundService : BackgroundService
                     // 3. Run Simulators & Budget Monthly Tick
                     await orchestrator.RunMonthlySimulationAsync(session.Id, simMonth);
                     await teamBudgetService.ApplyAnnualBudgetRefillAsync(session.Id, monthOfYear);
+                    // Like the annual refill, income is paid before the snapshot so it shows up in this month's KPI.
+                    bool incomePaid = await teamBudgetService.ApplyMonthlyIncomeAsync(session.Id, simMonth);
                     await teamBudgetService.RecordInvestmentPointsSnapshotAsync(session.Id, simMonth);
 
                     // Execute deferred upfront investment point deductions for plans that just
@@ -175,6 +177,10 @@ public class GameLoopBackgroundService : BackgroundService
 
                     await notifier.NotifyGameStateChangedAsync(session);
                     await planNotifier.NotifyPlansChangedAsync(session.Id);
+                    if (incomePaid)
+                    {
+                        await teamNotifier.NotifyMonthlyIncomePaidAsync(session.Id);
+                    }
                 }
             }
         }

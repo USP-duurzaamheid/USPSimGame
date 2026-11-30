@@ -15,6 +15,10 @@ public class Team
 
     public double InvestmentPointsBalance { get; set; } = 0;
     public double AnnualBudgetAllowance { get; set; } = 100;
+    public double MonthlyIncome { get; set; } = 10;
+
+    // Simulated month for which MonthlyIncome was last paid. Guards against paying the same month twice.
+    public int LastIncomePaidMonth { get; set; } = -1;
 
     [NotMapped]
     public string? LockedByUserName { get; set; }

@@ -36,6 +36,27 @@ public class TeamBudgetService : ITeamBudgetService
         await context.SaveChangesAsync();
     }
 
+    /// <summary>
+    /// Adds each team's MonthlyIncome to its balance, at most once per simulated month.
+    /// Returns true when at least one team was paid.
+    /// </summary>
+    public async Task<bool> ApplyMonthlyIncomeAsync(int gameSessionId, int simulatedMonth)
+    {
+        await using var context = await _dbContextFactory.CreateDbContextAsync();
+        var teams = await context.Teams
+            .Where(t => t.GameSessionId == gameSessionId && t.LastIncomePaidMonth != simulatedMonth)
+            .ToListAsync();
+
+        foreach (var team in teams)
+        {
+            team.InvestmentPointsBalance += team.MonthlyIncome;
+            team.LastIncomePaidMonth = simulatedMonth;
+        }
+
+        await context.SaveChangesAsync();
+        return teams.Count > 0;
+    }
+
     public async Task ProcessMonthlySimulationTickAsync(int gameSessionId, int currentYear, int currentMonth)
     {
         await using var context = await _dbContextFactory.CreateDbContextAsync();
