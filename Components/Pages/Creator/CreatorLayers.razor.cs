@@ -8,8 +8,10 @@ namespace USPSimGame.Components.Pages.Creator;
 
 public partial class CreatorLayers() : ComponentBase
 {
-    [CascadingParameter]
-    private Task<AuthenticationState>? authenticationState { get; set; }
+    [Inject]
+    private AuthenticationStateProvider AuthStateProvder { get; set; } = default!;
+
+    public required AuthenticationState AuthState { get; set; }
 
     protected List<MapLayerDefinition> LayerDefinitions { get; set; } = new();
     protected List<PlannableLayerDefinition> PlannableDefinitions { get; set; } = new();
@@ -29,18 +31,12 @@ public partial class CreatorLayers() : ComponentBase
 
     protected override async Task OnInitializedAsync()
     {
-        if (authenticationState is not null)
+        AuthState = await AuthStateProvder.GetAuthenticationStateAsync();
+
+        if (AuthState.User.IsInRole("Creator"))
         {
-            var authState = await authenticationState;
-            var user = authState?.User;
-
-            if (user?.Identity is not null && user.Identity.IsAuthenticated)
-            {
-                await LoadDataAsync();
-            }
+            await LoadDataAsync();
         }
-
-
 
     }
 
@@ -84,7 +80,7 @@ public partial class CreatorLayers() : ComponentBase
 
     protected async Task SaveBaselineTagsAsync(EditBaselineTagsModal.TagSavePayload payload)
     {
-        if (EditingBaselineLayer != null)
+        if (EditingBaselineLayer != null && AuthState.User.IsInRole("Creator"))
         {
             try
             {

@@ -6,31 +6,40 @@ using USPSimGame.Services.PlayerSessions;
 using USPSimGame.Services.GameSessions;
 using USPSimGame.Services.Teams;
 using USPSimGame.Services.Plans;
+using Microsoft.AspNetCore.Components.Authorization;
 
 namespace USPSimGame.Components.Pages.Creator;
 
 public partial class Creator : ComponentBase, IDisposable
 {
+
     [Inject]
-    public CreatorAuthState AuthState { get; set; } = default!;
+    private AuthenticationStateProvider AuthProvider { get; set; } = default!;
+
+    public required AuthenticationState AuthState { get; set; } = default!;
+
+    [Inject]
+    public CreatorAuthState LegacyAuth { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthState = await AuthProvider.GetAuthenticationStateAsync();
+    }
 
     protected override void OnInitialized()
     {
-        AuthState.OnStateChanged += StateHasChanged;
+        LegacyAuth.OnStateChanged += StateHasChanged;
     }
 
     protected void HandleLoginSuccess(User user)
     {
-        AuthState.LogIn(user);
+        LegacyAuth.LogIn(user);
     }
 
-    protected void HandleLogout()
-    {
-        AuthState.LogOut();
-    }
+
 
     public void Dispose()
     {
-        AuthState.OnStateChanged -= StateHasChanged;
+        LegacyAuth.OnStateChanged -= StateHasChanged;
     }
 }

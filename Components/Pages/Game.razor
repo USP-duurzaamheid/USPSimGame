@@ -1,7 +1,9 @@
 @page "/game"
+@using Microsoft.AspNetCore.Authorization
 @using USPSimGame.Components.Game
 @using USPSimGame.Data.Enums
 @rendermode InteractiveServer
+@* @attribute [Authorize(AuthenticationSchemes = "PlayerSession", Roles = "Player Creator")] *@
 
 <PageTitle>Game - @(PlayerSessionState.CurrentGameSession?.Name ?? "Simulation")</PageTitle>
 

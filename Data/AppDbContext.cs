@@ -36,7 +36,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
         modelBuilder.Entity<PlayerSession>()
             .HasOne(p => p.GameSession)
             .WithMany(g => g.Players)
-            .HasForeignKey(p => p.GameId);
+            .HasForeignKey(p => p.GameId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<Team>()
             .HasOne<GameSession>()

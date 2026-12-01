@@ -83,7 +83,6 @@ builder.Services.AddAuthentication(options =>
 {
     options.LoginPath = "/login-user";
     options.Cookie.HttpOnly = true;
-    options.AccessDeniedPath = "/Error";
     options.ExpireTimeSpan = TimeSpan.FromMinutes(15);
     options.SlidingExpiration = true;
 })

@@ -1,4 +1,5 @@
 @namespace USPSimGame.Components.Creator.Sessions
+@using System.Security.Claims
 @using USPSimGame.Components.Layout.Logout
 
 <header class="creator-header mb-4 shadow-sm">
@@ -14,23 +15,17 @@
                 <NavLink class="nav-link" href="creator/layers">
                     <i class="bi bi-layers-fill me-1"></i>Layers
                 </NavLink>
-                <LogoutUser />
+                
             </nav>
         </div>
 
         <div class="d-flex align-items-center gap-3 mt-2 mt-sm-0">
-            @if (AuthState.CurrentUser != null)
-            {
+
                 <span class="user-badge badge bg-light text-dark border">
-                    <i class="bi bi-person-circle me-1 text-primary"></i>@AuthState.CurrentUser.Username
+                    <i class="bi bi-person-circle me-1 text-primary"></i>
+                    @Authstate.User.FindFirstValue(ClaimTypes.Name)
                 </span>
-                <NavLink class="nav-link" href="/">
-                    <i class="bi bi-door-open me-1"></i>Game Login
-                </NavLink>
-                <button class="btn btn-sm btn-outline-danger" @onclick="HandleLogout">
-                    <i class="bi bi-box-arrow-right me-1"></i>Log Out
-                </button>
-            }
+                <LogoutUser />
         </div>
     </div>
 </header>

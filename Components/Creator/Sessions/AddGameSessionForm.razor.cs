@@ -15,8 +15,7 @@ namespace USPSimGame.Components.Creator.Sessions;
 public partial class AddGameSessionForm : ComponentBase
 {
     [Inject]
-    private AuthenticationStateProvider AuthStateProdiver { get; set; }
-
+    private AuthenticationStateProvider AuthProvider { get; set; } = default!;
 
     [Inject]
     public IGameSessionService GameSessionService { get; set; } = default!;
@@ -45,7 +44,7 @@ public partial class AddGameSessionForm : ComponentBase
 
     protected async Task HandleSubmit()
     {
-        var authState = await AuthStateProdiver.GetAuthenticationStateAsync();
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
         string? adminID = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (adminID is not null) NewSession.OwnerId = adminID;
 

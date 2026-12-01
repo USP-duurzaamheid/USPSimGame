@@ -9,7 +9,7 @@ namespace USPSimGame.Services.PlayerSessions;
 
 public static class PlayerCookieService
 {
-  public static async Task SetCookie(string joinCode, JoinRequest JoinRequest, HttpContext context, (bool Succes, PlayerSession? Player) result)
+  public static async Task SetCookie(string joinCode, JoinRequest JoinRequest, HttpContext context, (bool Success, PlayerSession? Player) result)
   {
     List<string?> schemas = context.User.Identities.Select(i => i.AuthenticationType).Where(t => t is not null).ToList(); // Delete present cookies.
 

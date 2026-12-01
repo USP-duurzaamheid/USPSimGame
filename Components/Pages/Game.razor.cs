@@ -17,11 +17,20 @@ using USPSimGame.Services.GameSessions;
 using USPSimGame.Services.Teams;
 using USPSimGame.Services.Plans;
 using USPSimGame.Services.Layers;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Server;
 
 namespace USPSimGame.Components.Pages;
 
 public partial class Game : ComponentBase, IDisposable
 {
+    // [Inject]
+    // private RevalidatingServerAuthenticationStateProvider AuthProvider { get; set; } = default!;
+
+    [Inject]
+    private AuthenticationStateProvider AuthProvider { get; set; } = default!;
+    public required AuthenticationState AuthState { get; set; }
+
     [Inject]
     public PlayerSessionState PlayerSessionState { get; set; } = default!;
 
@@ -174,8 +183,13 @@ public partial class Game : ComponentBase, IDisposable
     protected Coordinate InitialCenter { get; private set; } = new Coordinate(5.17516, 52.08640);
     protected double InitialZoom { get; private set; } = 15;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+
+        AuthState = await AuthProvider.GetAuthenticationStateAsync();
+
+
+
         var session = PlayerSessionState.CurrentGameSession;
         if (session != null && USPSimGame.Utils.GeoCoordinateConverter.TryParseLatLong(session.CenterLatLong, out double lat, out double lon))
         {

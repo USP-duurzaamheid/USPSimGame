@@ -86,10 +86,10 @@ public partial class JoinTeam : ComponentBase
         try
         {
             JoinRequest playerValues = new JoinRequest(UserName: PlayerName, TeamId: SelectedTeamId.Value);
-            await JS.InvokeVoidAsync("getGameCookie", Code, playerValues);
+            var resu = await JS.InvokeAsync<JoinResponse>("getGameCookie", Code, playerValues);
 
-            Navigation.NavigateTo("/secured", forceLoad: true);
-
+            if (resu.Success) Navigation.NavigateTo("/secured", forceLoad: true);
+            else ErrorMessage = resu.Error;
         }
         catch (Exception ex)
         {
