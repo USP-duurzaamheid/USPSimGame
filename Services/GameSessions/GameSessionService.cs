@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using USPSimGame.Data;
 using USPSimGame.Data.Entities;
 using USPSimGame.Data.Enums;
+using USPSimGame.Services.Costing;
 using USPSimGame.Services.Layers;
 using USPSimGame.Utils;
 using Npgsql;
@@ -13,6 +14,7 @@ public class GameSessionService : IGameSessionService
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly IMapLayerService _mapLayerService;
     private readonly IGameSessionNotifierService _notifier;
+    private readonly ITeamBudgetService _teamBudgetService;
     private readonly ILogger<GameSessionService> _logger;
 
     private readonly JoinCodeAllocator _joinCodeAllocator;
@@ -22,6 +24,7 @@ public class GameSessionService : IGameSessionService
         IDbContextFactory<AppDbContext> dbContextFactory,
         IMapLayerService mapLayerService,
         IGameSessionNotifierService notifier,
+        ITeamBudgetService teamBudgetService,
         ILogger<GameSessionService> logger,
         JoinCodeAllocator joinCodeAllocator,
         IJoinAttemptLimiter joinAttemptLimiter)
@@ -29,6 +32,7 @@ public class GameSessionService : IGameSessionService
         _dbContextFactory = dbContextFactory;
         _mapLayerService = mapLayerService;
         _notifier = notifier;
+        _teamBudgetService = teamBudgetService;
         _logger = logger;
         _joinCodeAllocator = joinCodeAllocator;
         _joinAttemptLimiter = joinAttemptLimiter;
@@ -117,11 +121,11 @@ public class GameSessionService : IGameSessionService
             return false;
         }
 
-        var relatedTeams = await db.Teams.Where(t => t.GameSessionId == sessionId).ToListAsync();
-        if (relatedTeams.Any())
-        {
-            db.Teams.RemoveRange(relatedTeams);
-        }
+        // KPI outputs and plans also reference a team, and those foreign keys block deleting that team.
+        // They are removed explicitly so EF deletes them before the teams; the database cascades the rest.
+        db.SimulationKpiOutputs.RemoveRange(await db.SimulationKpiOutputs.Where(k => k.GameSessionId == sessionId).ToListAsync());
+        db.Plans.RemoveRange(await db.Plans.Where(p => p.GameSessionId == sessionId).ToListAsync());
+        db.Teams.RemoveRange(await db.Teams.Where(t => t.GameSessionId == sessionId).ToListAsync());
 
         db.GameSessions.Remove(session);
         await db.SaveChangesAsync();
@@ -177,6 +181,14 @@ public class GameSessionService : IGameSessionService
             }
 
             await db.SaveChangesAsync();
+
+            if (newState == GameState.Play)
+            {
+                // Gives teams their budget when the game starts. Must run before the notification below,
+                // because clients reload their balance on it. Pays nothing if this year was already paid.
+                await _teamBudgetService.ApplyAnnualBudgetRefillAsync(sessionId, session.CurrentMonth);
+            }
+
             _logger.LogInformation("GameSessionService: Session #{Id} state changed from {OldState} to {NewState}", sessionId, oldState, newState);
 
             await NotifyGameStateChangedAsync(sessionId, newState);

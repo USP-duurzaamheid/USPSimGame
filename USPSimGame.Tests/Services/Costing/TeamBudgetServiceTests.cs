@@ -18,7 +18,7 @@ public class TeamBudgetServiceTests
             await db.SaveChangesAsync();
         }
 
-        // ApplyMonthlyIncomeAsync does not calculate plan costs, so null! is safe here.
+        // The income and annual refill methods do not calculate plan costs, so null! is safe here.
         return (dbFactory, new TeamBudgetService(dbFactory, null!));
     }
 
@@ -78,5 +78,46 @@ public class TeamBudgetServiceTests
 
         //Assert
         Assert.Equal(30, (await GetBalancesAsync(dbFactory))["UU"]);
+    }
+
+    [Fact]
+    public async Task ApplyAnnualBudgetRefill_PaysAllowanceToEachTeamInSession_EvenWhenInDebt()
+    {
+        //Arrange
+        var (dbFactory, service) = await CreateWithTeamsAsync(
+            new Team { Name = "UU", GameSessionId = SessionId, InvestmentPointsBalance = 0, AnnualBudgetAllowance = 100 },
+            new Team { Name = "HU", GameSessionId = SessionId, InvestmentPointsBalance = -30, AnnualBudgetAllowance = 250 },
+            new Team { Name = "Other", GameSessionId = 2, InvestmentPointsBalance = 0, AnnualBudgetAllowance = 100 });
+
+        //Act
+        await service.ApplyAnnualBudgetRefillAsync(SessionId, simulatedMonth: 0);
+
+        //Assert
+        var balances = await GetBalancesAsync(dbFactory);
+        Assert.Equal(100, balances["UU"]);
+        Assert.Equal(220, balances["HU"]);
+        Assert.Equal(0, balances["Other"]);
+    }
+
+    [Theory]
+    [InlineData(0, 100)]
+    [InlineData(11, 100)]
+    [InlineData(12, 200)]
+    [InlineData(23, 200)]
+    [InlineData(24, 300)]
+    public async Task ApplyAnnualBudgetRefill_CalledEveryMonth_PaysOncePerYear(int lastMonth, double expectedBalance)
+    {
+        //Arrange
+        var (dbFactory, service) = await CreateWithTeamsAsync(
+            new Team { Name = "UU", GameSessionId = SessionId, InvestmentPointsBalance = 0, AnnualBudgetAllowance = 100 });
+
+        //Act
+        for (int month = 0; month <= lastMonth; month++)
+        {
+            await service.ApplyAnnualBudgetRefillAsync(SessionId, month);
+        }
+
+        //Assert
+        Assert.Equal(expectedBalance, (await GetBalancesAsync(dbFactory))["UU"]);
     }
 }

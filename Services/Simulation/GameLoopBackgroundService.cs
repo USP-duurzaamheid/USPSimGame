@@ -148,8 +148,7 @@ public class GameLoopBackgroundService : BackgroundService
 
                     // 3. Run Simulators & Budget Monthly Tick
                     await orchestrator.RunMonthlySimulationAsync(session.Id, simMonth);
-                    await teamBudgetService.ApplyAnnualBudgetRefillAsync(session.Id, monthOfYear);
-                    // Like the annual refill, income is paid before the snapshot so it shows up in this month's KPI.
+                    // Income is paid before the snapshot so it shows up in this month's KPI.
                     bool incomePaid = await teamBudgetService.ApplyMonthlyIncomeAsync(session.Id, simMonth);
                     await teamBudgetService.RecordInvestmentPointsSnapshotAsync(session.Id, simMonth);
 
@@ -166,7 +165,9 @@ public class GameLoopBackgroundService : BackgroundService
                     await budgetService.ProcessMonthlySimulationTickAsync(session.Id, simYear, monthOfYear);
 
                     // 4. Advance Month & Return to Play State
-                    session.CurrentMonth = simMonth + 1;
+                    // The annual budget belongs to the month that starts now, so it is paid after this month's snapshot.
+                    await teamBudgetService.ApplyAnnualBudgetRefillAsync(session.Id, nextMonth);
+                    session.CurrentMonth = nextMonth;
                     session.State = GameState.Play;
                     session.TargetMonthEndUtc = DateTime.UtcNow.AddSeconds(session.MonthDurationSeconds <= 0 ? 120 : session.MonthDurationSeconds);
                     session.RemainingSecondsOnPause = null;

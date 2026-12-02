@@ -902,6 +902,9 @@ namespace USPSimGame.Migrations
                     b.Property<double>("InvestmentPointsBalance")
                         .HasColumnType("double precision");
 
+                    b.Property<int>("LastBudgetRefillYear")
+                        .HasColumnType("integer");
+
                     b.Property<int>("LastIncomePaidMonth")
                         .HasColumnType("integer");
 

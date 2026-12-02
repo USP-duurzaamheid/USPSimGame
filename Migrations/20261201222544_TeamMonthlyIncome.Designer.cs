@@ -12,8 +12,8 @@ using USPSimGame.Data;
 namespace USPSimGame.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261127132144_InitialCommit")]
-    partial class InitialCommit
+    [Migration("20261201222544_TeamMonthlyIncome")]
+    partial class TeamMonthlyIncome
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -905,11 +905,17 @@ namespace USPSimGame.Migrations
                     b.Property<double>("InvestmentPointsBalance")
                         .HasColumnType("double precision");
 
+                    b.Property<int>("LastIncomePaidMonth")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("LockedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("LockedBySessionId")
                         .HasColumnType("text");
+
+                    b.Property<double>("MonthlyIncome")
+                        .HasColumnType("double precision");
 
                     b.Property<string>("Name")
                         .IsRequired()

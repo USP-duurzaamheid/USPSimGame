@@ -12,8 +12,8 @@ using USPSimGame.Data;
 namespace USPSimGame.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261130122909_AddTeamMonthlyIncome")]
-    partial class AddTeamMonthlyIncome
+    [Migration("20261202142548_AddTeamLastBudgetRefillYear")]
+    partial class AddTeamLastBudgetRefillYear
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -904,6 +904,9 @@ namespace USPSimGame.Migrations
 
                     b.Property<double>("InvestmentPointsBalance")
                         .HasColumnType("double precision");
+
+                    b.Property<int>("LastBudgetRefillYear")
+                        .HasColumnType("integer");
 
                     b.Property<int>("LastIncomePaidMonth")
                         .HasColumnType("integer");

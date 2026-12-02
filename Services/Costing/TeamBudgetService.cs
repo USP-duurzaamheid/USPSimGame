@@ -15,22 +15,24 @@ public class TeamBudgetService : ITeamBudgetService
         _costCalculationService = costCalculationService;
     }
 
-    public async Task ApplyAnnualBudgetRefillAsync(int gameSessionId, int currentMonth)
+    /// <summary>
+    /// Adds each team's AnnualBudgetAllowance to its balance, at most once per game year and
+    /// regardless of the current balance (including negative/debt balances).
+    /// Call this at the start of a month, so teams can spend the budget from January 1st on.
+    /// </summary>
+    public async Task ApplyAnnualBudgetRefillAsync(int gameSessionId, int simulatedMonth)
     {
-        // January 1st Annual Budget Refill
-        // Every team's InvestmentPointsBalance increases by their AnnualBudgetAllowance,
-        // regardless of the current balance (including negative/debt balances).
-        // This must run BEFORE the KPI snapshot for the same simulated month, so the
-        // increase is visible in that month's snapshot rather than the next one.
-        if (currentMonth != 1) return;
+        int gameYear = simulatedMonth / 12;
 
         await using var context = await _dbContextFactory.CreateDbContextAsync();
-        var teams = await context.Teams.Where(t => t.GameSessionId == gameSessionId).ToListAsync();
-        if (!teams.Any()) return;
+        var teams = await context.Teams
+            .Where(t => t.GameSessionId == gameSessionId && t.LastBudgetRefillYear != gameYear)
+            .ToListAsync();
 
         foreach (var team in teams)
         {
             team.InvestmentPointsBalance += team.AnnualBudgetAllowance;
+            team.LastBudgetRefillYear = gameYear;
         }
 
         await context.SaveChangesAsync();

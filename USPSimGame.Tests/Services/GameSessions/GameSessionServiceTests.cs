@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using USPSimGame.Data.Entities;
 using USPSimGame.Data.Enums;
+using USPSimGame.Services.Costing;
 using USPSimGame.Services.GameSessions;
 using USPSimGame.Tests.Helpers;
 
@@ -17,12 +18,13 @@ public class GameSessionServiceTests
 
     public GameSessionServiceTests()
     {
-        // IMapLayerService and the notifier are passed as null!: the join methods never touch them.
-        // If a test here ever throws a NullReferenceException, the method under test started using one of them.
+        // IMapLayerService is passed as null!: the methods tested here never touch it.
+        // If a test here ever throws a NullReferenceException, the method under test started using it.
         _service = new GameSessionService(
             _dbFactory,
             null!,
-            null!,
+            new GameSessionNotifierService(NullLogger<GameSessionNotifierService>.Instance),
+            new TeamBudgetService(_dbFactory, null!),
             NullLogger<GameSessionService>.Instance,
             new JoinCodeAllocator(new JoinCodeGenerator()),
             _limiter);
@@ -187,5 +189,101 @@ public class GameSessionServiceTests
         //Assert: this only proves the code adds no slow logic; InMemory says nothing about real Postgres speed.
         Assert.True(stopwatch.ElapsedMilliseconds < 1000,
             $"Lookup took {stopwatch.ElapsedMilliseconds} ms.");
+    }
+
+    private async Task<int> SeedSessionWithTeamAsync()
+    {
+        var session = await SeedSessionAsync("123456", GameState.Setup);
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        db.Teams.Add(new Team { Name = "UU", GameSessionId = session.Id, AnnualBudgetAllowance = 100 });
+        await db.SaveChangesAsync();
+        return session.Id;
+    }
+
+    private async Task<double> GetBalanceAsync(int sessionId)
+    {
+        await using var db = await _dbFactory.CreateDbContextAsync();
+        return db.Teams.Single(t => t.GameSessionId == sessionId).InvestmentPointsBalance;
+    }
+
+    [Fact]
+    public async Task UpdateState_SetupToPlay_GivesTeamsTheirBudgetInTheFirstMonth()
+    {
+        //Arrange
+        var sessionId = await SeedSessionWithTeamAsync();
+
+        //Act
+        await _service.UpdateGameSessionStateAsync(sessionId, GameState.Play);
+
+        //Assert
+        Assert.Equal(100, await GetBalanceAsync(sessionId));
+    }
+
+    [Theory]
+    [InlineData(GameState.Pause)]
+    [InlineData(GameState.Setup)]
+    [InlineData(GameState.Play)]
+    public async Task UpdateState_PlayAgainInSameYear_DoesNotPayBudgetTwice(GameState stateInBetween)
+    {
+        //Arrange
+        var sessionId = await SeedSessionWithTeamAsync();
+        await _service.UpdateGameSessionStateAsync(sessionId, GameState.Play);
+
+        //Act
+        await _service.UpdateGameSessionStateAsync(sessionId, stateInBetween);
+        await _service.UpdateGameSessionStateAsync(sessionId, GameState.Play);
+
+        //Assert
+        Assert.Equal(100, await GetBalanceAsync(sessionId));
+    }
+
+    [Theory]
+    [InlineData(GameState.Setup)]
+    [InlineData(GameState.Pause)]
+    public async Task UpdateState_NotPlay_PaysNothing(GameState state)
+    {
+        //Arrange
+        var sessionId = await SeedSessionWithTeamAsync();
+
+        //Act
+        await _service.UpdateGameSessionStateAsync(sessionId, state);
+
+        //Assert
+        Assert.Equal(0, await GetBalanceAsync(sessionId));
+    }
+
+    [Fact]
+    public async Task Delete_PlayedSession_RemovesKpisPlansAndTeams_OfThatSessionOnly()
+    {
+        //Arrange
+        // InMemory does not enforce foreign keys, so this checks that the rows blocking the delete in Postgres are removed.
+        var sessionId = await SeedSessionWithTeamAsync();
+        var otherSession = await SeedSessionAsync("222222", GameState.Setup, "Other");
+        await using (var db = await _dbFactory.CreateDbContextAsync())
+        {
+            var teamId = db.Teams.Single().Id;
+            var otherTeam = new Team { Name = "HU", GameSessionId = otherSession.Id };
+            db.Teams.Add(otherTeam);
+            await db.SaveChangesAsync();
+
+            db.SimulationKpiOutputs.AddRange(
+                new SimulationKpiOutput { GameSessionId = sessionId, TeamId = teamId },
+                new SimulationKpiOutput { GameSessionId = otherSession.Id, TeamId = otherTeam.Id });
+            db.Plans.AddRange(
+                new Plan { Name = "Plan", GameSessionId = sessionId, TeamId = teamId },
+                new Plan { Name = "Other plan", GameSessionId = otherSession.Id, TeamId = otherTeam.Id });
+            await db.SaveChangesAsync();
+        }
+
+        //Act
+        var deleted = await _service.DeleteGameSessionAsync(sessionId);
+
+        //Assert
+        Assert.True(deleted);
+        await using var assertDb = await _dbFactory.CreateDbContextAsync();
+        Assert.Equal(otherSession.Id, assertDb.GameSessions.Single().Id);
+        Assert.Equal(otherSession.Id, assertDb.Teams.Single().GameSessionId);
+        Assert.Equal(otherSession.Id, assertDb.SimulationKpiOutputs.Single().GameSessionId);
+        Assert.Equal(otherSession.Id, assertDb.Plans.Single().GameSessionId);
     }
 }
