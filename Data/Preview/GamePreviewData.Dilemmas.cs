@@ -5,6 +5,8 @@ namespace USPSimGame.Data.Preview;
 
 public static partial class GamePreviewData
 {
+    public const string PreviewCompletingDilemmaCode = "I-01";
+
     public static DilemmaModel PreviewIncomingDilemma(int currentMonth) => new()
     {
         Code = "I-01",

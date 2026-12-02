@@ -7,6 +7,10 @@
         {
             <span class="dilemma-tag dilemma-tag--new">Nieuw</span>
         }
+        @if (IsMissed)
+        {
+            <span class="dilemma-tag dilemma-tag--overdue">Overdue</span>
+        }
         <span class="dilemma-tag">@CategoryLabel</span>
         @if (Dilemma.IsCollaborative)
         {
