@@ -54,6 +54,11 @@
     color: #fff;
 }
 
+.dilemma-tag--overdue {
+    background-color: var(--game-danger);
+    color: #fff;
+}
+
 .dilemma-tag--together {
     background-color: rgba(20, 107, 226, 0.1);
     color: #1559b8;

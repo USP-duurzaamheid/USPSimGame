@@ -1,0 +1,28 @@
+@namespace USPSimGame.Components.Game.Dilemmas
+
+<div class="dilemma-missed-backdrop" @onclick="CloseAsync">
+    <section class="dilemma-missed" role="dialog" aria-modal="true" aria-labelledby="dilemma-missed-title"
+             @onclick:stopPropagation="true" @onkeydown="HandleKeyDown">
+        <span class="dilemma-missed-icon" aria-hidden="true"><i class="bi bi-clock"></i></span>
+
+        <span class="dilemma-missed-eyebrow">Government dilemma overdue</span>
+        <h2 id="dilemma-missed-title" class="dilemma-missed-title">@Dilemma.Title</h2>
+        <p class="dilemma-missed-subtitle">The deadline has passed, but you can still complete this dilemma</p>
+
+        <div class="dilemma-missed-fine">
+            <span class="dilemma-missed-fine-label">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Fine for missing the deadline
+            </span>
+            <strong class="dilemma-missed-fine-amount">-@Dilemma.FineCredits CC</strong>
+        </div>
+
+        <footer class="dilemma-missed-actions">
+            <button type="button" class="dilemma-missed-button dilemma-missed-button--secondary" @onclick="CloseAsync">
+                Dismiss
+            </button>
+            <button @ref="primaryButton" type="button" class="dilemma-missed-button dilemma-missed-button--primary" @onclick="OnViewDilemmas">
+                View active dilemmas
+            </button>
+        </footer>
+    </section>
+</div>

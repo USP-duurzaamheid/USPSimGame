@@ -1,0 +1,183 @@
+.dilemma-missed-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background-color: rgba(15, 30, 24, 0.6);
+    backdrop-filter: blur(3px);
+    animation: dilemma-missed-fade 0.2s ease-out;
+}
+
+@keyframes dilemma-missed-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+.dilemma-missed {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 480px;
+    max-width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: 28px 26px 26px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 28px;
+    background-color: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 24px 60px rgba(13, 33, 26, 0.3);
+    color: var(--game-text-dark);
+    font-family: "Inter", var(--app-font-family);
+    text-align: center;
+    animation: dilemma-missed-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes dilemma-missed-in {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.96);
+    }
+}
+
+.dilemma-missed-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 84px;
+    height: 84px;
+    margin: 14px 0 32px;
+    border-radius: 50%;
+    background-color: #d4694f;
+    box-shadow: 0 0 0 14px rgba(212, 105, 79, 0.3);
+    font-size: 44px;
+    color: var(--game-text-dark);
+    animation: dilemma-missed-pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.4) 0.1s both;
+}
+
+@keyframes dilemma-missed-pop {
+    0% {
+        transform: scale(0);
+    }
+
+    60% {
+        transform: scale(1.12);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+.dilemma-missed-eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.dilemma-missed-title {
+    margin: 4px 0;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: normal;
+    color: var(--game-text-dark);
+}
+
+.dilemma-missed-subtitle {
+    margin: 0 0 22px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.dilemma-missed-fine {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin-bottom: 22px;
+    padding: 14px;
+    border-radius: var(--game-radius-md);
+    background-color: var(--game-icon-dark);
+    color: #fff;
+}
+
+.dilemma-missed-fine-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.dilemma-missed-fine-label .bi {
+    font-size: 18px;
+    color: var(--game-danger);
+}
+
+.dilemma-missed-fine-amount {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.dilemma-missed-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+}
+
+.dilemma-missed-button {
+    height: 46px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--game-radius-md);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.dilemma-missed-button--primary {
+    background-color: var(--game-green);
+    color: #fff;
+}
+
+.dilemma-missed-button--primary:hover {
+    background-color: var(--game-green-dark);
+}
+
+.dilemma-missed-button--secondary {
+    background-color: var(--game-surface);
+    color: var(--game-text-dark);
+}
+
+.dilemma-missed-button--secondary:hover {
+    background-color: #eef4f1;
+}
+
+.dilemma-missed-button:focus-visible {
+    outline: 3px solid var(--game-green);
+    outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+    .dilemma-missed-actions {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dilemma-missed-backdrop,
+    .dilemma-missed,
+    .dilemma-missed-icon {
+        animation: none;
+    }
+}

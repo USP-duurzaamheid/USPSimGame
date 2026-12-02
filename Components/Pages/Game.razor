@@ -87,13 +87,7 @@ else
                        OnClose="ClosePlanViewAsync" />
     }
 
-    <!-- Fine Message -->
-    @if (LatestFine != null)
-    {
-        <FineToast Fine="@LatestFine" OnClose="CloseFineToast" />
-    }
-
-    <!-- New Dilemma and Dilemma Completed Pop-ups, one at a time so they never overlap -->
+    <!-- New Dilemma, Dilemma Completed and Deadline Missed Pop-ups, one at a time so they never overlap -->
     @if (IncomingDilemma != null)
     {
         <DilemmaPopup Dilemma="@IncomingDilemma"
@@ -108,6 +102,13 @@ else
                                Dilemma="@CompletedDilemmas[0]"
                                OnClose="CloseCompletedDilemma"
                                OnViewDilemmas="ViewCompletedDilemma" />
+    }
+    else if (MissedDilemmas.Count > 0)
+    {
+        <DilemmaMissedPopup @key="MissedDilemmas[0].Code"
+                            Dilemma="@MissedDilemmas[0]"
+                            OnClose="CloseMissedDilemma"
+                            OnViewDilemmas="ViewMissedDilemma" />
     }
 
     <!-- Map Geometry Properties Floating Panel -->

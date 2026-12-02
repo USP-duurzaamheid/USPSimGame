@@ -69,9 +69,9 @@ public partial class Game : ComponentBase, IDisposable
     protected DilemmaModel? IncomingDilemma { get; set; }
     protected string? NewDilemmaCode { get; set; }
     protected List<DilemmaModel> CompletedDilemmas { get; set; } = new();
+    protected List<DilemmaModel> MissedDilemmas { get; set; } = new();
     protected int SustainabilityPoints { get; set; } = GamePreviewData.PreviewControlBarConstants.SustainabilityPoints;
     protected List<FineModel> Fines { get; set; } = new();
-    protected FineModel? LatestFine { get; set; }
 
     protected bool isMapPanelCollapsed { get; set; } = true;
 
@@ -136,10 +136,41 @@ public partial class Game : ComponentBase, IDisposable
         insightBurgerMenu?.OpenDilemmas();
     }
 
+    protected void MarkMissedDilemmas()
+    {
+        // Dilemmas are only shown to players, not to the game admin.
+        if (PlayerSessionState.IsAdmin)
+        {
+            return;
+        }
+
+        int currentMonth = PlayerSessionState.CurrentGameSession?.CurrentMonth ?? 0;
+
+        // A missed dilemma stays in the list until it is completed after all.
+        foreach (var dilemma in Dilemmas.Where(d => d.Status == DilemmaStatus.Active && d.IsMissed(currentMonth)))
+        {
+            dilemma.Status = DilemmaStatus.Missed;
+            MissedDilemmas.Add(dilemma);
+        }
+    }
+
+    protected void CloseMissedDilemma()
+    {
+        if (MissedDilemmas.Count > 0)
+        {
+            MissedDilemmas.RemoveAt(0);
+        }
+    }
+
+    protected void ViewMissedDilemma()
+    {
+        MissedDilemmas.Clear();
+        insightBurgerMenu?.OpenDilemmas();
+    }
+
     protected void ReceiveFine(FineModel fine)
     {
         Fines.Insert(0, fine);
-        LatestFine = fine;
     }
 
     protected void StopFine(string dilemmaCode)
@@ -148,13 +179,7 @@ public partial class Game : ComponentBase, IDisposable
         if (fine != null)
         {
             fine.EndedMonth = PlayerSessionState.CurrentGameSession?.CurrentMonth ?? 0;
-            LatestFine = fine;
         }
-    }
-
-    protected void CloseFineToast()
-    {
-        LatestFine = null;
     }
 
     private void SchedulePreviewEvents()
@@ -316,7 +341,11 @@ public partial class Game : ComponentBase, IDisposable
             PlayerSessionState.CurrentGameSession.TargetMonthEndUtc = updatedSession.TargetMonthEndUtc;
             PlayerSessionState.CurrentGameSession.RemainingSecondsOnPause = updatedSession.RemainingSecondsOnPause;
             SchedulePreviewEvents();
-            await InvokeAsync(StateHasChanged);
+            await InvokeAsync(() =>
+            {
+                MarkMissedDilemmas();
+                StateHasChanged();
+            });
         }
     }
 
