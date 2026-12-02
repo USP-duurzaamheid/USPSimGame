@@ -1,0 +1,33 @@
+@namespace USPSimGame.Components.Game.Dilemmas
+
+<div class="dilemma-completed-backdrop" @onclick="CloseAsync">
+    <section class="dilemma-completed" role="dialog" aria-modal="true" aria-labelledby="dilemma-completed-title"
+             @onclick:stopPropagation="true" @onkeydown="HandleKeyDown">
+        <div class="dilemma-completed-badge" aria-hidden="true">
+            <span class="dilemma-completed-confetti"></span>
+            <span class="dilemma-completed-confetti"></span>
+            <span class="dilemma-completed-confetti"></span>
+            <span class="dilemma-completed-confetti"></span>
+            <span class="dilemma-completed-confetti"></span>
+            <span class="dilemma-completed-confetti"></span>
+            <span class="dilemma-completed-icon"><i class="bi bi-check-lg"></i></span>
+        </div>
+
+        <span class="dilemma-completed-eyebrow">Government dilemma completed</span>
+        <h2 id="dilemma-completed-title" class="dilemma-completed-title">@Dilemma.Title</h2>
+        <p class="dilemma-completed-subtitle">Your efforts are making the city greener</p>
+
+        <p class="dilemma-completed-points">
+            <strong>+@Dilemma.RewardPoints</strong> Sustainability Points
+        </p>
+
+        <footer class="dilemma-completed-actions">
+            <button type="button" class="dilemma-completed-button dilemma-completed-button--secondary" @onclick="CloseAsync">
+                Dismiss
+            </button>
+            <button @ref="primaryButton" type="button" class="dilemma-completed-button dilemma-completed-button--primary" @onclick="OnViewDilemmas">
+                View active dilemmas
+            </button>
+        </footer>
+    </section>
+</div>

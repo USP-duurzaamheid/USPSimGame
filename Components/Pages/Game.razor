@@ -16,7 +16,7 @@
 }
 else
 {
-    <ControlBar Fines="@Fines" />
+    <ControlBar Fines="@Fines" SustainabilityPoints="@SustainabilityPoints" />
 
     <!-- Bottom-Left Insight Burger Menu -->
     <InsightBurgerMenu @ref="insightBurgerMenu"
@@ -93,7 +93,7 @@ else
         <FineToast Fine="@LatestFine" OnClose="CloseFineToast" />
     }
 
-    <!-- New Dilemma Pop-up -->
+    <!-- New Dilemma and Dilemma Completed Pop-ups, one at a time so they never overlap -->
     @if (IncomingDilemma != null)
     {
         <DilemmaPopup Dilemma="@IncomingDilemma"
@@ -101,6 +101,13 @@ else
                       StartYear="@(PlayerSessionState.CurrentGameSession?.StartYear ?? 2026)"
                       OnClose="CloseIncomingDilemma"
                       OnViewGoals="ViewIncomingDilemma" />
+    }
+    else if (CompletedDilemmas.Count > 0)
+    {
+        <DilemmaCompletedPopup @key="CompletedDilemmas[0].Code"
+                               Dilemma="@CompletedDilemmas[0]"
+                               OnClose="CloseCompletedDilemma"
+                               OnViewDilemmas="ViewCompletedDilemma" />
     }
 
     <!-- Map Geometry Properties Floating Panel -->

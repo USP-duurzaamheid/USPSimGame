@@ -68,6 +68,8 @@ public partial class Game : ComponentBase, IDisposable
     protected List<DilemmaModel> Dilemmas { get; set; } = new();
     protected DilemmaModel? IncomingDilemma { get; set; }
     protected string? NewDilemmaCode { get; set; }
+    protected List<DilemmaModel> CompletedDilemmas { get; set; } = new();
+    protected int SustainabilityPoints { get; set; } = GamePreviewData.PreviewControlBarConstants.SustainabilityPoints;
     protected List<FineModel> Fines { get; set; } = new();
     protected FineModel? LatestFine { get; set; }
 
@@ -102,6 +104,35 @@ public partial class Game : ComponentBase, IDisposable
     protected void ViewIncomingDilemma()
     {
         IncomingDilemma = null;
+        insightBurgerMenu?.OpenDilemmas();
+    }
+
+    protected void CompleteDilemma(string dilemmaCode)
+    {
+        var dilemma = Dilemmas.FirstOrDefault(d => d.Code == dilemmaCode);
+
+        // A dilemma can only be completed once.
+        if (dilemma == null || dilemma.Status == DilemmaStatus.Completed)
+        {
+            return;
+        }
+
+        dilemma.Status = DilemmaStatus.Completed;
+        SustainabilityPoints += dilemma.RewardPoints;
+        CompletedDilemmas.Add(dilemma);
+    }
+
+    protected void CloseCompletedDilemma()
+    {
+        if (CompletedDilemmas.Count > 0)
+        {
+            CompletedDilemmas.RemoveAt(0);
+        }
+    }
+
+    protected void ViewCompletedDilemma()
+    {
+        CompletedDilemmas.Clear();
         insightBurgerMenu?.OpenDilemmas();
     }
 
@@ -162,6 +193,13 @@ public partial class Game : ComponentBase, IDisposable
             await InvokeAsync(() =>
             {
                 StopFine(GamePreviewData.PreviewStoppingFineDilemmaCode);
+                StateHasChanged();
+            });
+
+            await Task.Delay(TimeSpan.FromSeconds(10), _previewEventsCts.Token);
+            await InvokeAsync(() =>
+            {
+                CompleteDilemma(GamePreviewData.PreviewCompletingDilemmaCode);
                 StateHasChanged();
             });
         }

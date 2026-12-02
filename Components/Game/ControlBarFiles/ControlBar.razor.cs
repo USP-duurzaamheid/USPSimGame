@@ -28,13 +28,15 @@ public partial class ControlBar : ComponentBase, IDisposable
     [Parameter]
     public IReadOnlyList<FineModel> Fines { get; set; } = [];
 
+    [Parameter]
+    public int SustainabilityPoints { get; set; }
+
     protected bool ShowStateControlPanel { get; set; } = false;
     protected int DurationMinutes { get; set; } = 2;
     protected int DurationSeconds { get; set; } = 0;
 
     private System.Threading.Timer? _clientTimer;
 
-    protected int SustainabilityPoints => GamePreviewData.PreviewControlBarConstants.SustainabilityPoints;
     protected int RenewableElectricityPercent => GamePreviewData.PreviewControlBarConstants.RenewableElectricityPercent;
     protected NoisePollutionInfo NoisePollution => GamePreviewData.PreviewNoisePollutionInfo;
 
