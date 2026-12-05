@@ -56,6 +56,7 @@ window.uspsim2d5 = window.uspsim2d5 || {};
 window.uspsim2d5.configureMap = function (mapOL) {
   if (mapOL) {
     window.activeOlMap = mapOL.Map ? mapOL.Map : mapOL;
+    window.uspsim2d5.attachGrid();
     if (
       window._pendingLayersToRender &&
       window._pendingLayersToRender.length > 0
