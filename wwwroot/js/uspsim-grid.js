@@ -7,8 +7,6 @@ window.uspsim2d5 = window.uspsim2d5 || {};
     const DOT_HALO_COLOR = 'rgba(255, 255, 255, 0.75)';
     const HOVER_FILL = 'rgba(92, 184, 141, 0.22)';
     const HOVER_STROKE = '#439a71';
-    const SELECTED_FILL = 'rgba(255, 214, 10, 0.18)';
-    const SELECTED_STROKE = '#182c25';
 
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
@@ -17,10 +15,8 @@ window.uspsim2d5 = window.uspsim2d5 || {};
         map: null,
         layer: null,
         baseSize: 0,
-        selectedCell: null,
         hoverCell: null,
-        snapInteraction: null,
-        snapDraw: null
+        snapInteraction: null
     };
 
     // Web Mercator units stretch with latitude. Rounding the latitude keeps the cell size,
@@ -100,26 +96,6 @@ window.uspsim2d5 = window.uspsim2d5 || {};
         ctx.stroke();
     }
 
-    function drawSelectedCell(ctx, toPixel) {
-        const corners = cellCorners(grid.selectedCell, toPixel);
-        tracePolygon(ctx, corners);
-        ctx.fillStyle = SELECTED_FILL;
-        ctx.fill();
-        ctx.lineWidth = 6;
-        ctx.strokeStyle = '#ffffff';
-        ctx.stroke();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = SELECTED_STROKE;
-        ctx.stroke();
-
-        corners.forEach(function (p) {
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(p[0] - 4, p[1] - 4, 8, 8);
-            ctx.fillStyle = SELECTED_STROKE;
-            ctx.fillRect(p[0] - 2.5, p[1] - 2.5, 5, 5);
-        });
-    }
-
     function render(frameState) {
         const ratio = frameState.pixelRatio;
         const width = frameState.size[0];
@@ -140,7 +116,6 @@ window.uspsim2d5 = window.uspsim2d5 || {};
 
         drawDots(ctx, frameState, toPixel);
         if (grid.hoverCell) drawHoverCell(ctx, toPixel);
-        if (grid.selectedCell) drawSelectedCell(ctx, toPixel);
         return canvas;
     }
 
@@ -152,40 +127,20 @@ window.uspsim2d5 = window.uspsim2d5 || {};
         return spacingFor(grid.map.getView().getResolution());
     }
 
-    function handleMapClick(evt) {
-        if (grid.snapInteraction) return;
-        const cell = cellAt(evt.coordinate, currentSpacing());
-        grid.selectedCell = sameCell(cell, grid.selectedCell) ? null : cell;
-        redraw();
-    }
-
-    function selectPlacedCell(evt) {
-        const point = evt.feature && evt.feature.getGeometry();
-        if (point) {
-            grid.selectedCell = cellAt(point.getCoordinates(), currentSpacing());
-            redraw();
-        }
-    }
-
     window.uspsim2d5.attachGrid = function () {
         const map = window.activeOlMap;
         if (!map || grid.map === map) return;
 
-        if (grid.map) {
-            grid.map.un('singleclick', handleMapClick);
-            grid.map.removeLayer(grid.layer);
-        }
+        if (grid.map) grid.map.removeLayer(grid.layer);
 
         grid.map = map;
         grid.baseSize = baseSizeFor(map);
-        grid.selectedCell = null;
         grid.hoverCell = null;
         grid.layer = new ol.layer.Layer({ render: render, zIndex: 996 });
         map.addLayer(grid.layer);
-        map.on('singleclick', handleMapClick);
     };
 
-    window.uspsim2d5.enableGridSnapping = function (drawInteraction, olGeomType) {
+    window.uspsim2d5.enableGridSnapping = function (olGeomType) {
         if (!grid.map) return;
         window.uspsim2d5.disableGridSnapping();
 
@@ -210,18 +165,11 @@ window.uspsim2d5 = window.uspsim2d5 || {};
             }
         });
         grid.map.addInteraction(grid.snapInteraction);
-
-        if (snapToCellCenter && drawInteraction) {
-            grid.snapDraw = drawInteraction;
-            drawInteraction.on('drawend', selectPlacedCell);
-        }
     };
 
     window.uspsim2d5.disableGridSnapping = function () {
         if (grid.snapInteraction && grid.map) grid.map.removeInteraction(grid.snapInteraction);
-        if (grid.snapDraw) grid.snapDraw.un('drawend', selectPlacedCell);
         grid.snapInteraction = null;
-        grid.snapDraw = null;
         grid.hoverCell = null;
         redraw();
     };
