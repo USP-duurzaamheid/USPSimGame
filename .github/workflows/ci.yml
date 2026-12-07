@@ -40,9 +40,10 @@ jobs:
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
           restore-keys: nuget-${{ runner.os }}-
 
-      - run: dotnet restore USPSimGame.sln
+      # Warnings fail the pipeline: the build must be clean.
+      - run: dotnet restore USPSimGame.sln -p:TreatWarningsAsErrors=true
 
-      - run: dotnet build USPSimGame.sln --no-restore --configuration Release
+      - run: dotnet build USPSimGame.sln --no-restore --configuration Release -warnaserror
 
       - run: >
           dotnet test USPSimGame.sln --no-build --configuration Release
@@ -57,11 +58,20 @@ jobs:
           path: TestResults
           retention-days: 14
 
-  # Runs on every PR and push: proves the production image still builds. Pushes nothing.
+  # Builds the production image exactly once per run.
+  # Pull requests: build only, to prove the Dockerfile still works.
+  # master: also pushes it to GHCR as :sha-<commit>. The deploy job promotes that exact image.
   docker:
     name: Docker image
     needs: build-and-test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PUSH: ${{ github.ref == 'refs/heads/master' && github.event_name != 'pull_request' }}
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -72,32 +82,6 @@ jobs:
           docker compose -f docker-compose.yml config --quiet
           POSTGRES_PASSWORD=ci docker compose -f docker-compose.prod.yml config --quiet
 
-      - uses: docker/setup-buildx-action@v4
-
-      - name: Build image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: false
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  # Only on master, and only after someone approves the "production" environment.
-  # The server picks up the new :latest image automatically, so this is the deploy.
-  publish:
-    name: Publish to GHCR
-    needs: docker
-    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    environment: production
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
       # GHCR image names must be lowercase (repo is USP-duurzaamheid/USPSimGame).
       - name: Set image name
         run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
@@ -105,6 +89,7 @@ jobs:
       - uses: docker/setup-buildx-action@v4
 
       - name: Log in to GHCR
+        if: env.PUSH == 'true'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -116,16 +101,42 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE }}
-          tags: |
-            type=raw,value=latest
-            type=sha
+          tags: type=sha
 
-      # Same Dockerfile and build cache as the docker job, so this is mostly cache hits.
-      - name: Build and push
+      - name: Build (and push on master)
+        id: build
         uses: docker/build-push-action@v7
         with:
           context: .
-          push: true
+          push: ${{ env.PUSH == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # Only on master, and only when build, tests and the image build all passed.
+  # Nothing is rebuilt: :latest is pointed at the exact image (same digest) the docker job pushed.
+  # The server's watchtower picks up the new :latest by itself, so this is the deploy.
+  deploy:
+    name: Deploy to production
+    needs: docker
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      packages: write
+    steps:
+      - name: Set image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Promote image to :latest
+        env:
+          DIGEST: ${{ needs.docker.outputs.digest }}
+        run: docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$DIGEST"

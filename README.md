@@ -1,5 +1,7 @@
 # USPSimGame
 
+[![CI/CD](https://github.com/USP-duurzaamheid/USPSimGame/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/USP-duurzaamheid/USPSimGame/actions/workflows/ci.yml)
+
 ## Local development (hot reload)
 
 `docker-compose.dev.yml` layers dev-only behavior on top of the base `docker-compose.yml`: it stops the `web` image build at the SDK stage, mounts your local source into the container, and runs `dotnet watch` instead of the published app. It is never applied automatically — you must pass it explicitly with `-f`.
@@ -17,10 +19,11 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 
 `.github/workflows/ci.yml` runs on every pull request and on every push to `master`:
 
-1. **Build & test** — restore, Release build and all unit tests. Test results (`.trx`) and coverage are uploaded as the `test-results` artifact of the run.
-2. **Docker image** — only after tests pass. Builds the multi-stage `Dockerfile` to prove it still builds; pushes nothing.
-3. **Publish to GHCR** — only on `master`, and only after a reviewer approves the `production` environment (Actions → the run → *Review deployments* → *Approve and deploy*). Pushes
-   `ghcr.io/usp-duurzaamheid/uspsimgame:latest` and `:sha-<commit>`. Approving is effectively deploying, since the server picks up `:latest` by itself.
+1. **Build & test** — restore, Release build and all unit tests. Any compiler or NuGet warning fails the build. Test results (`.trx`) and coverage are uploaded as the `test-results` artifact of the run.
+2. **Docker image** — only after tests pass. Builds the multi-stage `Dockerfile` **once**. On pull requests it only proves the image still builds; on `master` it also pushes it as `ghcr.io/usp-duurzaamheid/uspsimgame:sha-<commit>`.
+3. **Deploy to production** — only on `master`, and only when everything above passed. Rebuilds nothing: it points `:latest` at the exact image (same digest) from step 2. The server picks up `:latest` by itself, so this is the deploy.
+
+A failing build, test or image build stops the run there, so nothing broken reaches production. The badge above shows the status of `master`.
 
 Nothing in CI needs access to the server: the server pulls new images itself (see below).
 
