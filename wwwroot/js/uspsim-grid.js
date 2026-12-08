@@ -170,6 +170,13 @@ window.uspsim2d5 = window.uspsim2d5 || {};
         grid.map.addInteraction(grid.snapInteraction);
     };
 
+    // The visible grid dot closest to a map coordinate. Every dot lies on the 2.5 m base lattice,
+    // so a dot picked at one zoom level is the same point at every other zoom level.
+    window.uspsim2d5.nearestGridDot = function (coordinate) {
+        if (!grid.map) return coordinate;
+        return nearestDot(coordinate, currentSpacing());
+    };
+
     window.uspsim2d5.toggleGridVisibility = function (isVisible) {
         grid.visible = isVisible;
         grid.hoverCell = null;

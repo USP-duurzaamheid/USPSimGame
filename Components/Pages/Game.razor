@@ -30,6 +30,12 @@ else
                        IsPreview="true"
                        BuildingsEnabled="@(PlayerSessionState.CurrentGameSession?.State is not null and not GameState.Setup)">
         <Buildings>
+            <!-- Build Bar: pick an installation, then click grid dots -->
+            @if (!PlayerSessionState.IsAdmin)
+            {
+                <InstallationBar Options="@InstallationOptions" Disabled="@ShowPlanAddEditPanel" />
+            }
+
             <!-- Development Plans Panel -->
             <PlansControlPanel @ref="plansControlPanel"
                                GameSessionId="@(PlayerSessionState.CurrentGameSession?.Id ?? 0)"

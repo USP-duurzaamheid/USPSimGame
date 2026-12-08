@@ -1,0 +1,147 @@
+.installation-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 12px;
+    border-radius: var(--game-radius-md);
+    background-color: var(--game-surface);
+    box-shadow: var(--game-shadow);
+    font-family: "Inter", var(--app-font-family);
+}
+
+.installation-bar-caption {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--game-text-muted);
+}
+
+.installation-bar-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.installation-bar-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: 8px 10px;
+    border: 1px solid var(--game-divider);
+    border-radius: 14px;
+    background-color: #f7faf8;
+    text-align: left;
+    cursor: pointer;
+    transition: box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.installation-bar-option:hover:not(:disabled) {
+    box-shadow: 0 6px 14px rgba(13, 33, 26, 0.10);
+}
+
+.installation-bar-option:focus-visible {
+    outline: 3px solid var(--game-green);
+    outline-offset: 2px;
+}
+
+.installation-bar-option--active {
+    border-color: var(--game-green-dark);
+    background-color: #e8f5ee;
+    box-shadow: inset 0 0 0 1px var(--game-green-dark);
+}
+
+.installation-bar-option:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.installation-bar-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: 15px;
+}
+
+.installation-bar-icon--solar {
+    background-color: #1d4ed8;
+    color: var(--game-yellow);
+}
+
+.installation-bar-icon--charging {
+    background-color: #0f9d6b;
+    color: #ffffff;
+}
+
+.installation-bar-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.installation-bar-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--game-text-dark);
+}
+
+.installation-bar-time {
+    font-size: 12px;
+    color: var(--game-text-muted);
+}
+
+.installation-placing {
+    position: fixed;
+    top: 96px;
+    left: 50%;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    max-width: calc(100vw - 24px);
+    padding: 6px 6px 6px 18px;
+    border-radius: 999px;
+    background-color: var(--game-text-dark);
+    box-shadow: var(--game-shadow);
+    transform: translateX(-50%);
+    font-family: "Inter", var(--app-font-family);
+    font-size: 14px;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.installation-placing-title {
+    font-weight: 700;
+}
+
+.installation-placing-hint {
+    color: #c9d6cf;
+}
+
+.installation-placing-hint--error {
+    font-weight: 600;
+    color: #ffb4b6;
+}
+
+.installation-placing-done {
+    padding: 8px 18px;
+    border: 0;
+    border-radius: 999px;
+    background-color: var(--game-green);
+    font-size: 14px;
+    font-weight: 700;
+    color: #0d211a;
+    cursor: pointer;
+}
+
+.installation-placing-done:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 2px;
+}

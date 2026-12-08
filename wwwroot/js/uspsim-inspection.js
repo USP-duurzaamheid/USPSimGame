@@ -152,6 +152,11 @@ window.uspsim2d5.enableMapFeatureInspection = function (dotNetRef) {
       return;
     }
 
+    // A click while placing installations places one; it should not open this panel.
+    if (window.uspsim2d5.isPlacingInstallation()) {
+      return;
+    }
+
     const pixel = evt.pixel;
     const clickedFeatures = [];
 
