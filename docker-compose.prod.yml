@@ -38,6 +38,8 @@ services:
       - com.centurylinklabs.watchtower.enable=true
 
   # Checks GHCR every 5 minutes for a new :latest image and restarts `web` with it.
+  # The package is private, so watchtower reuses the login from `docker login ghcr.io` on the server.
+  # Run `docker login` before the first `up`, as the same user that runs `docker compose`.
   watchtower:
     image: nickfedor/watchtower:1.24.1
     container_name: uspsimgame-watchtower
@@ -45,6 +47,7 @@ services:
     command: --label-enable --interval 300 --cleanup
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - ${HOME}/.docker/config.json:/config.json:ro
 
 volumes:
   postgres_data:

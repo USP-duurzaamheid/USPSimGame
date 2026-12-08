@@ -70,6 +70,7 @@ public partial class Game : ComponentBase, IDisposable
     protected string? NewDilemmaCode { get; set; }
     protected List<FineModel> Fines { get; set; } = new();
     protected FineModel? LatestFine { get; set; }
+    protected IReadOnlyList<InstallationOption> InstallationOptions => GamePreviewData.PreviewInstallationOptions;
 
     protected bool isMapPanelCollapsed { get; set; } = true;
 
@@ -237,6 +238,7 @@ public partial class Game : ComponentBase, IDisposable
                     TeamNotifier.OnTeamAreaChanged += HandleTeamAreaChangedAsync;
                     Notifier.OnGameSessionStateChanged += HandleGameSessionStateChangedAsync;
                     await JSRuntime.InvokeVoidAsync("uspsim2d5.refreshTeamAreas", session.Id);
+                    await SyncInstallationsMonthAsync(session.CurrentMonth);
 
                     _dotNetRef = DotNetObjectReference.Create(this);
                     await JSRuntime.InvokeVoidAsync("uspsim2d5.enableMapFeatureInspection", _dotNetRef);
@@ -279,6 +281,20 @@ public partial class Game : ComponentBase, IDisposable
             PlayerSessionState.CurrentGameSession.RemainingSecondsOnPause = updatedSession.RemainingSecondsOnPause;
             SchedulePreviewEvents();
             await InvokeAsync(StateHasChanged);
+            await SyncInstallationsMonthAsync(updatedSession.CurrentMonth);
+        }
+    }
+
+    // Placed installations count their build time in game months, so the map needs the current month.
+    private async Task SyncInstallationsMonthAsync(int currentMonth)
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("uspsim2d5.setInstallationsMonth", currentMonth);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Game.razor: Error passing the current month to the installations on the map.");
         }
     }
 

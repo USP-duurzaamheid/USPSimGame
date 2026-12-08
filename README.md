@@ -42,6 +42,6 @@ cp .env.example .env          # set a new, strong POSTGRES_PASSWORD
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-- The GHCR package must be **public**, or the server must `docker login ghcr.io` with a token that has `read:packages`.
+- The GHCR package is **private** (the organization doesn't allow public packages). Before the first `up`, log in on the server with a classic personal access token that has only the `read:packages` scope: `docker login ghcr.io -u <github-username>`, and paste the token as the password. Watchtower reuses this login through `~/.docker/config.json`. Run `docker login` and `docker compose` as the same user, both with `sudo` or both without.
 - Roll back by pinning `web` to an older tag, e.g. `image: ghcr.io/usp-duurzaamheid/uspsimgame:sha-abc1234`, and running `up -d` again.
 - Do **not** pass `docker-compose.dev.yml` in production. The base `docker-compose.yml` still works for building locally (`docker compose up -d --build`).
