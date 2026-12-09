@@ -39,3 +39,14 @@
 .extra-small {
     font-size: 0.75rem;
 }
+
+/* Same look as the shared zones on the map (wwwroot/js/uspsim-shared-zones.js). */
+.shared-zone-swatch {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 16px;
+    height: 12px;
+    border: 2px dashed #7c3aed;
+    border-radius: 2px;
+    background-color: rgba(124, 58, 237, 0.1);
+}

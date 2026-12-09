@@ -6,7 +6,7 @@ using USPSimGame.Services.Teams;
 
 namespace USPSimGame.Components.Pages;
 
-public partial class JoinTeam : ComponentBase
+public partial class JoinTeam : ComponentBase, IDisposable
 {
     [Inject]
     public IGameSessionService GameSessionService { get; set; } = default!;
@@ -22,6 +22,9 @@ public partial class JoinTeam : ComponentBase
 
     [Inject]
     public ClientConnectionInfo ClientConnection { get; set; } = default!;
+
+    [Inject]
+    public ITeamPresenceTracker TeamPresence { get; set; } = default!;
 
     [Inject]
     public NavigationManager Navigation { get; set; } = default!;
@@ -43,6 +46,7 @@ public partial class JoinTeam : ComponentBase
 
     protected override async Task OnInitializedAsync()
     {
+        TeamPresence.OnChanged += HandleTeamPresenceChanged;
         try
         {
             // The code comes from the URL, so it is never trusted: it is validated and resolved again here.
@@ -63,6 +67,22 @@ public partial class JoinTeam : ComponentBase
         }
     }
 
+    // Every organization is played by one person: a team someone already plays for can't be picked.
+    protected bool IsTaken(Team team) => TeamPresence.IsTaken(team.Id, PlayerSessionState);
+
+    // Another player joined or left a team; not awaited, so that player's join never waits for this page.
+    private void HandleTeamPresenceChanged()
+    {
+        _ = InvokeAsync(() =>
+        {
+            if (SelectedTeamId is { } teamId && TeamPresence.IsTaken(teamId, PlayerSessionState))
+            {
+                SelectedTeamId = null;
+            }
+            StateHasChanged();
+        });
+    }
+
     // Placeholder until the design decides what to show in the badge: first letters of up to 3 words of the team name.
     protected static string GetInitials(string teamName) =>
         string.Concat(teamName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(3).Select(w => char.ToUpperInvariant(w[0])));
@@ -74,15 +94,24 @@ public partial class JoinTeam : ComponentBase
             return;
         }
 
+        // Claimed before joining, so two players who click at the same moment can't both get the team.
+        if (!TeamPresence.TryClaim(SelectedTeamId.Value, PlayerSessionState))
+        {
+            ErrorMessage = $"Someone is already playing for {Teams.FirstOrDefault(t => t.Id == SelectedTeamId)?.Name ?? "this team"}. Pick another team.";
+            SelectedTeamId = null;
+            return;
+        }
+
         IsJoining = true;
         ErrorMessage = null;
-
+        bool joined = false;
         try
         {
             var result = await PlayerSessionService.JoinByCodeAsync(Code ?? string.Empty, SelectedTeamId.Value, PlayerName, ClientConnection.ClientKey);
             if (result.Success && result.PlayerSession != null && result.Team != null && result.GameSession != null)
             {
                 PlayerSessionState.SetSession(result.PlayerSession, result.Team, result.GameSession);
+                joined = true;
                 Navigation.NavigateTo("/game");
             }
             else
@@ -97,7 +126,16 @@ public partial class JoinTeam : ComponentBase
         }
         finally
         {
+            if (!joined)
+            {
+                TeamPresence.Release(PlayerSessionState);
+            }
             IsJoining = false;
         }
+    }
+
+    public void Dispose()
+    {
+        TeamPresence.OnChanged -= HandleTeamPresenceChanged;
     }
 }

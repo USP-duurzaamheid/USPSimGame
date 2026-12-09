@@ -33,7 +33,10 @@ else
             <!-- Build Bar: pick an installation, then click grid dots -->
             @if (!PlayerSessionState.IsAdmin)
             {
-                <InstallationBar Options="@InstallationOptions" Disabled="@ShowPlanAddEditPanel" />
+                <InstallationBar Options="@InstallationOptions"
+                                 GameSessionId="@(PlayerSessionState.CurrentGameSession?.Id ?? 0)"
+                                 TeamId="@(PlayerSessionState.CurrentTeam?.Id ?? 0)"
+                                 Disabled="@ShowPlanAddEditPanel" />
             }
 
             <!-- Development Plans Panel -->
@@ -79,8 +82,12 @@ else
                           OnCancel="ClosePlanAddEditPanelAsync" />
     }
 
-    <!-- Plan View Panel (Bottom Right) -->
-    @if (ActivePlan != null)
+    <!-- Plan View Panel (Bottom Right): a placed installation only shows how the teams voted -->
+    @if (ActivePlan != null && ActivePlanIsInstallation)
+    {
+        <InstallationVotesPanel Plan="@ActivePlan" Teams="@SessionTeams" OnClose="ClosePlanViewAsync" />
+    }
+    else if (ActivePlan != null)
     {
         <PlanViewPanel Plan="@ActivePlan"
                        StartYear="@(PlayerSessionState.CurrentGameSession?.StartYear ?? 2026)"
@@ -91,6 +98,16 @@ else
                        SessionTeams="@SessionTeams"
                        OnEditPlan="HandleEditPlanAsync"
                        OnClose="ClosePlanViewAsync" />
+    }
+
+    <!-- Build Requests: other teams' placements this team has to vote on -->
+    @if (!PlayerSessionState.IsAdmin && PlayerSessionState.CurrentTeam != null)
+    {
+        <BuildRequestPopup GameSessionId="@(PlayerSessionState.CurrentGameSession?.Id ?? 0)"
+                           TeamId="@PlayerSessionState.CurrentTeam.Id"
+                           Options="@InstallationOptions"
+                           Hidden="@(ActivePlan != null || ShowPlanAddEditPanel)"
+                           OnChooseNewLocation="OpenBuildMenu" />
     }
 
     <!-- Fine Message -->

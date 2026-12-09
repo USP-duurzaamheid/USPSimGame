@@ -12,25 +12,32 @@ public class PlanNotifierService : IPlanNotifierService
         _logger = logger;
     }
 
-    public async Task NotifyPlansChangedAsync(int gameSessionId)
+    // The handlers update the players' screens and are not awaited: a screen that doesn't answer
+    // (a closed or reloaded tab, a laptop asleep) would otherwise hold up the caller, such as a vote or the game loop.
+    public Task NotifyPlansChangedAsync(int gameSessionId)
     {
         if (OnPlansChanged != null)
         {
-            var handlers = OnPlansChanged.GetInvocationList();
-            foreach (var handler in handlers)
+            foreach (var handler in OnPlansChanged.GetInvocationList())
             {
-                try
+                if (handler is Func<int, Task> func)
                 {
-                    if (handler is Func<int, Task> func)
-                    {
-                        await func.Invoke(gameSessionId);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "PlanNotifierService: Error invoking plans changed handler.");
+                    _ = RunPlansChangedHandlerAsync(func, gameSessionId);
                 }
             }
+        }
+        return Task.CompletedTask;
+    }
+
+    private async Task RunPlansChangedHandlerAsync(Func<int, Task> handler, int gameSessionId)
+    {
+        try
+        {
+            await handler(gameSessionId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "PlanNotifierService: Error invoking plans changed handler.");
         }
     }
 

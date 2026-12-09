@@ -25,6 +25,9 @@ public partial class ControlBar : ComponentBase, IDisposable
     [Inject]
     public NavigationManager Navigation { get; set; } = default!;
 
+    [Inject]
+    public ITeamPresenceTracker TeamPresence { get; set; } = default!;
+
     [Parameter]
     public IReadOnlyList<FineModel> Fines { get; set; } = [];
 
@@ -162,6 +165,8 @@ public partial class ControlBar : ComponentBase, IDisposable
     protected void Disconnect()
     {
         var returnPath = PlayerSessionState.IsAdmin ? "/creator" : "/";
+        // Leaving frees the team for another player.
+        TeamPresence.Release(PlayerSessionState);
         PlayerSessionState.ClearSession();
         Navigation.NavigateTo(returnPath);
     }
