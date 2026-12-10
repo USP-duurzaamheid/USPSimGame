@@ -1,0 +1,75 @@
+.installation-votes {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 4;
+    width: 300px;
+    max-width: calc(100vw - 32px);
+    padding: 18px 20px 20px;
+    border-radius: var(--game-radius-lg);
+    background-color: var(--game-surface);
+    box-shadow: var(--game-shadow);
+    font-family: "Inter", var(--app-font-family);
+}
+
+.installation-votes-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.installation-votes-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--game-text-dark);
+}
+
+.installation-votes-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.installation-vote {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background-color: #f4f7f5;
+    font-size: 14px;
+}
+
+.installation-vote-dot {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.installation-vote-team {
+    flex: 1;
+    font-weight: 600;
+    color: var(--game-text-dark);
+}
+
+.installation-vote-result {
+    font-weight: 700;
+}
+
+.installation-vote--accepted .installation-vote-result {
+    color: var(--game-green-dark);
+}
+
+.installation-vote--declined .installation-vote-result {
+    color: var(--game-danger);
+}
+
+.installation-vote--undecided .installation-vote-result {
+    color: var(--game-text-muted);
+}

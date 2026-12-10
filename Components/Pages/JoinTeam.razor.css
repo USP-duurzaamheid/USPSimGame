@@ -276,6 +276,21 @@
   background-color: #39c287;
 }
 
+/* Someone already plays for this team: one player per organization. */
+.team-row--taken,
+.team-row--taken:hover {
+  border-color: transparent;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.team-taken {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--game-text-muted);
+}
+
 .session-enter-button {
   display: flex;
   gap: 8px;

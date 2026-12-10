@@ -720,6 +720,25 @@ namespace USPSimGame.Migrations
                             Key = "transformer-substation",
                             MonthlyExpensePointsPerUnit = 1.0,
                             Name = "Transformer Substation"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            BaseConstructionTimeMonths = 1,
+                            BaseInvestmentPoints = 30.0,
+                            BaseMonthlyExpensePoints = 0.0,
+                            Category = "Infrastructure",
+                            ConstructionTimeModifierPerUnit = 0.0,
+                            DefaultColor = "#1d4ed8",
+                            DefaultLineWidthPx = 2.0,
+                            Description = "A single solar panel placed on one grid dot.",
+                            GeometryType = "Point",
+                            Icon = "bi-sun-fill",
+                            InvestmentPointsPerUnit = 0.0,
+                            IsEnabledByDefault = true,
+                            Key = "solar-panel",
+                            MonthlyExpensePointsPerUnit = 0.0,
+                            Name = "Solar Panel"
                         });
                 });
 

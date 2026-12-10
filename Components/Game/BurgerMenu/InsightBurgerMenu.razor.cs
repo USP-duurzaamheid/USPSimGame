@@ -52,6 +52,13 @@ public partial class InsightBurgerMenu : ComponentBase
         StateHasChanged();
     }
 
+    public void OpenBuildings()
+    {
+        if (!BuildingsEnabled) return;
+        ActiveSlot = MenuSlot.Buildings;
+        StateHasChanged();
+    }
+
     protected void OpenOverview() => ShowOverview = true;
 
     protected void CloseOverview() => ShowOverview = false;

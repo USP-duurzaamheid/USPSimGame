@@ -4,6 +4,7 @@ using USPSimGame.Data.Entities;
 using USPSimGame.Data.Enums;
 using USPSimGame.Services.Costing;
 using USPSimGame.Services.GameSessions;
+using USPSimGame.Services.Installations;
 using USPSimGame.Services.Plans;
 using USPSimGame.Services.Teams;
 
@@ -83,6 +84,9 @@ public class GameLoopBackgroundService : BackgroundService
                     var teamBudgetService = scope.ServiceProvider.GetRequiredService<USPSimGame.Services.Costing.ITeamBudgetService>();
                     var teamNotifier = scope.ServiceProvider.GetRequiredService<ITeamNotifierService>();
 
+                    // Open installation proposals are checked against the players who are in the game now.
+                    await scope.ServiceProvider.GetRequiredService<IInstallationService>().RecheckProposalsAsync(session.Id);
+
                     // 2. Automate Plan Lifecycle Transitions
                     var sessionPlans = await context.Plans
                         .Include(p => p.Features)
@@ -96,6 +100,14 @@ public class GameLoopBackgroundService : BackgroundService
                     foreach (var plan in sessionPlans)
                     {
                         int constructionMonths = await costService.CalculatePlanConstructionTimeMonthsAsync(plan.Id);
+
+                        // A placed installation waits for the votes, so it has no deadline: its finish month moves along.
+                        if (plan.State == PlanState.Requested && InstallationService.IsInstallationPlan(plan))
+                        {
+                            plan.StartMonth = nextMonth + constructionMonths;
+                            continue;
+                        }
+
                         int constructionStartMonth = plan.StartMonth - constructionMonths;
 
                         if (nextMonth >= plan.StartMonth)

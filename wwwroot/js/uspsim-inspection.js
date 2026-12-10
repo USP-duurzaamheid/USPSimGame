@@ -152,8 +152,11 @@ window.uspsim2d5.enableMapFeatureInspection = function (dotNetRef) {
       return;
     }
 
-    // A click while placing installations places one; it should not open this panel.
-    if (window.uspsim2d5.isPlacingInstallation()) {
+    // A click while placing installations places one, and a click on an installation opens nothing.
+    if (
+      window.uspsim2d5.isPlacingInstallation() ||
+      window.uspsim2d5.isInstallationAtPixel(evt.pixel)
+    ) {
       return;
     }
 
@@ -165,6 +168,7 @@ window.uspsim2d5.enableMapFeatureInspection = function (dotNetRef) {
       function (feature, layer) {
         if (!feature) return;
         if (layer === window._featureHighlightLayer) return;
+        if (window.uspsim2d5.isSharedZonesLayer(layer)) return;
 
         let layerName = "Map Feature";
         let layerKey = "unknown";

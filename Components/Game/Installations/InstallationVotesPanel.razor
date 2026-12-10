@@ -1,0 +1,20 @@
+@namespace USPSimGame.Components.Game.Installations
+
+<aside class="installation-votes" aria-labelledby="installation-votes-title">
+    <header class="installation-votes-header">
+        <h2 id="installation-votes-title" class="installation-votes-title">@Plan.Name</h2>
+        <button type="button" class="btn-close" aria-label="Close" @onclick="OnClose"></button>
+    </header>
+
+    <ul class="installation-votes-list">
+        @foreach (var team in OtherTeams)
+        {
+            var vote = VoteOf(team);
+            <li class="installation-vote installation-vote--@vote.ToLowerInvariant()">
+                <span class="installation-vote-dot" style="background-color: @team.Color" aria-hidden="true"></span>
+                <span class="installation-vote-team">@team.Name</span>
+                <span class="installation-vote-result">@vote</span>
+            </li>
+        }
+    </ul>
+</aside>
