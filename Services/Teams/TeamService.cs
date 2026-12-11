@@ -89,7 +89,7 @@ public class TeamService : ITeamService
 
         existing.Name = team.Name;
         existing.Color = string.IsNullOrWhiteSpace(team.Color) ? "#3b82f6" : team.Color;
-        existing.AnnualBudgetAllowance = team.AnnualBudgetAllowance;
+        existing.StartingBudget = team.StartingBudget;
         existing.MonthlyIncome = team.MonthlyIncome;
 
         await db.SaveChangesAsync();
@@ -285,10 +285,13 @@ public class TeamService : ITeamService
                     }
                 }
 
-                double annualBudgetAllowance = 100;
-                if (element.TryGetProperty("AnnualBudgetAllowance", out var budgetProp) && budgetProp.TryGetDouble(out var parsedBudget))
+                // Presets exported before the starting budget existed store it as AnnualBudgetAllowance.
+                double startingBudget = 100;
+                if ((element.TryGetProperty("StartingBudget", out var budgetProp)
+                        || element.TryGetProperty("AnnualBudgetAllowance", out budgetProp))
+                    && budgetProp.TryGetDouble(out var parsedBudget))
                 {
-                    annualBudgetAllowance = parsedBudget;
+                    startingBudget = parsedBudget;
                 }
 
                 double monthlyIncome = 10;
@@ -302,7 +305,7 @@ public class TeamService : ITeamService
                     Name = nameProp.GetString()!.Trim(),
                     Color = colorProp.GetString()!.Trim(),
                     AreaDefinition = areaDefString,
-                    AnnualBudgetAllowance = annualBudgetAllowance,
+                    StartingBudget = startingBudget,
                     MonthlyIncome = monthlyIncome
                 };
 
@@ -357,7 +360,7 @@ public class TeamService : ITeamService
             Name = t.Name,
             Color = t.Color,
             AreaDefinition = t.AreaDefinition,
-            AnnualBudgetAllowance = t.AnnualBudgetAllowance,
+            StartingBudget = t.StartingBudget,
             MonthlyIncome = t.MonthlyIncome
         }).ToList();
 

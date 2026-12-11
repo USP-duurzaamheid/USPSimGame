@@ -78,8 +78,8 @@
                             </div>
                         </div>
                         <div class="col-12 col-md-2">
-                            <label class="form-label small fw-bold mb-1">Annual Budget</label>
-                            <input type="number" class="form-control form-control-sm" @bind="NewTeamAnnualBudgetAllowance" />
+                            <label class="form-label small fw-bold mb-1">Starting Budget</label>
+                            <input type="number" class="form-control form-control-sm" @bind="NewTeamStartingBudget" />
                         </div>
                         <div class="col-12 col-md-2">
                             <label class="form-label small fw-bold mb-1">Monthly Income</label>
@@ -159,7 +159,7 @@
                                 <tr>
                                     <th>Team Name</th>
                                     <th style="width: 140px;">Color</th>
-                                    <th style="width: 150px;">Annual Budget</th>
+                                    <th style="width: 150px;">Starting Budget</th>
                                     <th style="width: 150px;">Monthly Income</th>
                                     <th class="text-end" style="width: 110px;">Action</th>
                                 </tr>
@@ -180,7 +180,7 @@
                                                 </div>
                                             </td>
                                             <td>
-                                                <input type="number" class="form-control form-control-sm" @bind="EditingTeamAnnualBudgetAllowance" />
+                                                <input type="number" class="form-control form-control-sm" @bind="EditingTeamStartingBudget" />
                                             </td>
                                             <td>
                                                 <input type="number" min="0" class="form-control form-control-sm" @bind="EditingTeamMonthlyIncome" />
@@ -207,7 +207,7 @@
                                                 </div>
                                             </td>
                                             <td><code class="small text-muted">@team.Color</code></td>
-                                            <td><span class="text-dark small">@team.AnnualBudgetAllowance</span></td>
+                                            <td><span class="text-dark small">@team.StartingBudget</span></td>
                                             <td><span class="text-dark small">@team.MonthlyIncome</span></td>
                                             <td class="text-end">
                                                 <div class="btn-group btn-group-sm">

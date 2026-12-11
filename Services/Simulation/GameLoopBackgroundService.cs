@@ -165,8 +165,8 @@ public class GameLoopBackgroundService : BackgroundService
                     await budgetService.ProcessMonthlySimulationTickAsync(session.Id, simYear, monthOfYear);
 
                     // 4. Advance Month & Return to Play State
-                    // The annual budget belongs to the month that starts now, so it is paid after this month's snapshot.
-                    await teamBudgetService.ApplyAnnualBudgetRefillAsync(session.Id, nextMonth);
+                    // Teams added while the game was running have not had their starting budget yet.
+                    await teamBudgetService.ApplyStartingBudgetAsync(session.Id);
                     session.CurrentMonth = nextMonth;
                     session.State = GameState.Play;
                     session.TargetMonthEndUtc = DateTime.UtcNow.AddSeconds(session.MonthDurationSeconds <= 0 ? 120 : session.MonthDurationSeconds);

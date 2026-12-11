@@ -195,7 +195,7 @@ public class GameSessionServiceTests
     {
         var session = await SeedSessionAsync("123456", GameState.Setup);
         await using var db = await _dbFactory.CreateDbContextAsync();
-        db.Teams.Add(new Team { Name = "UU", GameSessionId = session.Id, AnnualBudgetAllowance = 100 });
+        db.Teams.Add(new Team { Name = "UU", GameSessionId = session.Id, StartingBudget = 100 });
         await db.SaveChangesAsync();
         return session.Id;
     }
@@ -207,7 +207,7 @@ public class GameSessionServiceTests
     }
 
     [Fact]
-    public async Task UpdateState_SetupToPlay_GivesTeamsTheirBudgetInTheFirstMonth()
+    public async Task UpdateState_SetupToPlay_GivesTeamsTheirStartingBudget()
     {
         //Arrange
         var sessionId = await SeedSessionWithTeamAsync();
@@ -223,7 +223,7 @@ public class GameSessionServiceTests
     [InlineData(GameState.Pause)]
     [InlineData(GameState.Setup)]
     [InlineData(GameState.Play)]
-    public async Task UpdateState_PlayAgainInSameYear_DoesNotPayBudgetTwice(GameState stateInBetween)
+    public async Task UpdateState_PlayAgain_DoesNotPayStartingBudgetTwice(GameState stateInBetween)
     {
         //Arrange
         var sessionId = await SeedSessionWithTeamAsync();

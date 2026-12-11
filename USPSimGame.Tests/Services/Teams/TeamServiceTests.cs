@@ -17,7 +17,7 @@ public class TeamServiceTests
 
         const string legacyJson = """
             [
-                { "Name": "UU", "Color": "#ffcd00", "PasswordHash": "AQAAAAIAAYagAAAAEold==", "AnnualBudgetAllowance": 100 },
+                { "Name": "UU", "Color": "#ffcd00", "PasswordHash": "AQAAAAIAAYagAAAAEold==", "AnnualBudgetAllowance": 250 },
                 { "Name": "HU", "Color": "#e6302b", "PasswordHash": "AQAAAAIAAYagAAAAEold==" }
             ]
             """;
@@ -38,6 +38,9 @@ public class TeamServiceTests
             var teams = await db.Teams.AsNoTracking().OrderBy(t => t.Name).ToListAsync();
             Assert.Equal(["HU", "UU"], teams.Select(t => t.Name));
             Assert.All(teams, t => Assert.Equal(7, t.GameSessionId));
+            // A preset from before the starting budget existed keeps its old annual amount as starting budget.
+            Assert.Equal(250, teams.Single(t => t.Name == "UU").StartingBudget);
+            Assert.Equal(100, teams.Single(t => t.Name == "HU").StartingBudget);
         }
         finally
         {

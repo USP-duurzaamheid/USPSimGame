@@ -184,9 +184,9 @@ public class GameSessionService : IGameSessionService
 
             if (newState == GameState.Play)
             {
-                // Gives teams their budget when the game starts. Must run before the notification below,
-                // because clients reload their balance on it. Pays nothing if this year was already paid.
-                await _teamBudgetService.ApplyAnnualBudgetRefillAsync(sessionId, session.CurrentMonth);
+                // Gives teams their starting budget when the game starts. Must run before the notification below,
+                // because clients reload their balance on it. Pays nothing to teams that already got it.
+                await _teamBudgetService.ApplyStartingBudgetAsync(sessionId);
             }
 
             _logger.LogInformation("GameSessionService: Session #{Id} state changed from {OldState} to {NewState}", sessionId, oldState, newState);

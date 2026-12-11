@@ -36,7 +36,7 @@ public partial class SessionTeamsModal : ComponentBase
 
     protected string NewTeamName { get; set; } = string.Empty;
     protected string NewTeamColor { get; set; } = "#3b82f6";
-    protected int NewTeamAnnualBudgetAllowance { get; set; } = 100;
+    protected int NewTeamStartingBudget { get; set; } = 100;
     protected int NewTeamMonthlyIncome { get; set; } = 10;
     protected bool IsLoading { get; set; } = true;
 
@@ -44,7 +44,7 @@ public partial class SessionTeamsModal : ComponentBase
     protected int? EditingTeamId { get; set; }
     protected string EditingTeamName { get; set; } = string.Empty;
     protected string EditingTeamColor { get; set; } = "#3b82f6";
-    protected int EditingTeamAnnualBudgetAllowance { get; set; } = 100;
+    protected int EditingTeamStartingBudget { get; set; } = 100;
     protected int EditingTeamMonthlyIncome { get; set; } = 10;
 
     protected override async Task OnInitializedAsync()
@@ -116,7 +116,7 @@ public partial class SessionTeamsModal : ComponentBase
     {
         NewTeamName = string.Empty;
         NewTeamColor = "#3b82f6";
-        NewTeamAnnualBudgetAllowance = 100;
+        NewTeamStartingBudget = 100;
         NewTeamMonthlyIncome = 10;
     }
 
@@ -131,7 +131,7 @@ public partial class SessionTeamsModal : ComponentBase
                     GameSessionId = Session.Id,
                     Name = NewTeamName.Trim(),
                     Color = string.IsNullOrWhiteSpace(NewTeamColor) ? "#3b82f6" : NewTeamColor.Trim(),
-                    AnnualBudgetAllowance = NewTeamAnnualBudgetAllowance,
+                    StartingBudget = NewTeamStartingBudget,
                     MonthlyIncome = NewTeamMonthlyIncome
                 };
 
@@ -152,7 +152,7 @@ public partial class SessionTeamsModal : ComponentBase
         EditingTeamId = team.Id;
         EditingTeamName = team.Name;
         EditingTeamColor = team.Color;
-        EditingTeamAnnualBudgetAllowance = (int)team.AnnualBudgetAllowance;
+        EditingTeamStartingBudget = (int)team.StartingBudget;
         EditingTeamMonthlyIncome = (int)team.MonthlyIncome;
     }
 
@@ -161,7 +161,7 @@ public partial class SessionTeamsModal : ComponentBase
         EditingTeamId = null;
         EditingTeamName = string.Empty;
         EditingTeamColor = "#3b82f6";
-        EditingTeamAnnualBudgetAllowance = 100;
+        EditingTeamStartingBudget = 100;
         EditingTeamMonthlyIncome = 10;
     }
 
@@ -177,7 +177,7 @@ public partial class SessionTeamsModal : ComponentBase
                     GameSessionId = Session.Id,
                     Name = EditingTeamName.Trim(),
                     Color = string.IsNullOrWhiteSpace(EditingTeamColor) ? "#3b82f6" : EditingTeamColor.Trim(),
-                    AnnualBudgetAllowance = EditingTeamAnnualBudgetAllowance,
+                    StartingBudget = EditingTeamStartingBudget,
                     MonthlyIncome = EditingTeamMonthlyIncome
                 };
 

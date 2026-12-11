@@ -886,9 +886,6 @@ namespace USPSimGame.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<double>("AnnualBudgetAllowance")
-                        .HasColumnType("double precision");
-
                     b.Property<string>("AreaDefinition")
                         .HasColumnType("text");
 
@@ -901,9 +898,6 @@ namespace USPSimGame.Migrations
 
                     b.Property<double>("InvestmentPointsBalance")
                         .HasColumnType("double precision");
-
-                    b.Property<int>("LastBudgetRefillYear")
-                        .HasColumnType("integer");
 
                     b.Property<int>("LastIncomePaidMonth")
                         .HasColumnType("integer");
@@ -920,6 +914,12 @@ namespace USPSimGame.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<double>("StartingBudget")
+                        .HasColumnType("double precision");
+
+                    b.Property<bool>("StartingBudgetPaid")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 

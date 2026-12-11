@@ -33,7 +33,7 @@ public class JoinCodeGeneratorTests
             //Act
             var code = generator.Generate();
             //Assert
-            Assert.True(Regex.IsMatch(code, @"^[0-9]+$"), "Code mag alleen cijfers bevatten.");
+            Assert.True(Regex.IsMatch(code, @"^[0-9]+$"), "Code may only contain digits.");
         }
     }
 }
