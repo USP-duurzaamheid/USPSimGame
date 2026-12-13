@@ -1,0 +1,32 @@
+@namespace USPSimGame.Components.Game.Installations
+
+<section class="installation-bar" aria-label="Place installations">
+    <span class="installation-bar-caption">@(PlacingOption != null ? "Click dots on the map" : "Pick one, then click the map")</span>
+    <div class="installation-bar-options">
+        @foreach (var option in Options)
+        {
+            bool isActive = PlacingOption?.Type == option.Type;
+            <button type="button" class="installation-bar-option @(isActive ? "installation-bar-option--active" : null)"
+                    aria-pressed="@(isActive ? "true" : "false")" disabled="@Disabled"
+                    title="@(Disabled ? "Close the development plan first" : null)"
+                    @onclick="() => TogglePlacingAsync(option)">
+                <span class="installation-bar-icon @IconClass(option)"><i class="bi @option.Icon" aria-hidden="true"></i></span>
+                <span class="installation-bar-text">
+                    <span class="installation-bar-name">@option.Name</span>
+                    <span class="installation-bar-time">
+                        <i class="bi bi-hourglass-split" aria-hidden="true"></i><span class="visually-hidden">Build time:</span> @option.BuildTime
+                    </span>
+                </span>
+            </button>
+        }
+    </div>
+</section>
+
+@if (PlacingOption != null)
+{
+    <div class="installation-placing" role="status">
+        <span class="installation-placing-title">Placing @PlacingOption.PluralName</span>
+        <span class="installation-placing-hint @(IsMessageError ? "installation-placing-hint--error" : null)">@(Message ?? "Click a dot to place one, Esc to stop")</span>
+        <button type="button" class="installation-placing-done" @onclick="StopPlacingAsync">Done</button>
+    </div>
+}

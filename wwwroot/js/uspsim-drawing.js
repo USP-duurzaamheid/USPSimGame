@@ -308,7 +308,7 @@ window.uspsim2d5.startDrawing = function (geomType, strokeColor, fillColor, laye
 
     map.addInteraction(window._drawInteraction);
     map.addInteraction(window._modifyInteraction);
-    window.uspsim2d5.enableGridSnapping(window._drawInteraction, olGeomType);
+    window.uspsim2d5.enableGridSnapping(olGeomType);
 
     if (!window._draftMapClickListener) {
         window._draftMapClickListener = function (evt) {

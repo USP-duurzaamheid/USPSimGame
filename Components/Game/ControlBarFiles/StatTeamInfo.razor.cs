@@ -21,17 +21,22 @@ public partial class StatTeamInfo : ComponentBase, IDisposable
 
     protected double CurrentBalance { get; set; } = 100;
     protected double MonthlyExpenseBurden { get; set; } = 0;
+    protected double MonthlyIncome { get; set; } = 0;
 
     protected string CreditsTooltip
     {
         get
         {
-            var tooltip = $"Campus Credits (CC) zijn het budget van je organisatie: hiermee betaal je installaties. Beschikbaar: {CurrentBalance:N0} CC";
+            var tooltip = $"Campus Credits (CC) are your organization's budget: you use them to pay for installations. Available: {CurrentBalance:N0} CC";
+            if (MonthlyIncome > 0)
+            {
+                tooltip += $" · income +{MonthlyIncome:N0} CC per month";
+            }
             if (MonthlyExpenseBurden > 0)
             {
-                tooltip += $" · vaste lasten -{MonthlyExpenseBurden:N1} CC per maand";
+                tooltip += $" · running costs -{MonthlyExpenseBurden:N1} CC per month";
             }
-            return CurrentBalance < 0 ? $"{tooltip} · let op: je saldo is negatief!" : tooltip;
+            return CurrentBalance < 0 ? $"{tooltip} · note: your balance is negative!" : tooltip;
         }
     }
 
@@ -51,7 +56,7 @@ public partial class StatTeamInfo : ComponentBase, IDisposable
         // driven exclusively by the notifier events below, which fire once per real change
         // after all DB writes for that tick are committed. Reloading on every render created a
         // race where an old, slow-to-complete per-second read could overwrite a newer, correct
-        // notifier-triggered read (e.g. right after the annual budget refill).
+        // notifier-triggered read (e.g. right after the starting budget is paid).
         if (TeamId != _loadedTeamId)
         {
             _loadedTeamId = TeamId;
@@ -84,6 +89,7 @@ public partial class StatTeamInfo : ComponentBase, IDisposable
             if (team != null)
             {
                 CurrentBalance = team.InvestmentPointsBalance;
+                MonthlyIncome = team.MonthlyIncome;
             }
             MonthlyExpenseBurden = await TeamBudgetService.GetTeamMonthlyExpenseBurdenAsync(TeamId);
         }

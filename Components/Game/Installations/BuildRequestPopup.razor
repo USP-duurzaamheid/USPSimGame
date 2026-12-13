@@ -1,0 +1,73 @@
+@namespace USPSimGame.Components.Game.Installations
+
+@if (!Hidden && Current is { } card)
+{
+    var name = NameOf(card.Type);
+
+    <section class="build-request" role="dialog" aria-labelledby="build-request-title" aria-describedby="build-request-text">
+        @* Later cards wait behind the first one, as a stack. *@
+        @for (int depth = Math.Min(CardCount, MaxCardsShown) - 1; depth >= 1; depth--)
+        {
+            <div class="build-request-card build-request-card--behind build-request-card--depth-@depth" aria-hidden="true"></div>
+        }
+
+        <div class="build-request-card" @key="card.PlanId">
+            <header class="build-request-header">
+                <i class="bi @(IsDecline ? "bi-hand-thumbs-down" : "bi-briefcase") build-request-header-icon" aria-hidden="true"></i>
+                <div>
+                    <h2 id="build-request-title" class="build-request-title">@(IsDecline ? "Request declined" : "Build request")</h2>
+                    <p class="build-request-subtitle">@(IsDecline ? "Your proposal" : "New proposal") <span>Team @card.TeamName</span></p>
+                </div>
+            </header>
+
+            <div class="build-request-body">
+                <h3 class="build-request-name">@name</h3>
+                <p id="build-request-text" class="build-request-text">
+                    @(IsDecline
+                        ? $"Team {card.TeamName} declined your {name.ToLowerInvariant()}. Talk to them, or choose a new location."
+                        : $"Team {card.TeamName} wants to build a {name.ToLowerInvariant()}")
+                </p>
+            </div>
+
+            <button type="button" class="build-request-location" @onclick="ShowLocationAsync">
+                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                <span>View location</span>
+            </button>
+
+            @if (Voted != null)
+            {
+                <p class="build-request-result" role="status">
+                    <i class="bi @(VotedAccept ? "bi-check-circle-fill" : "bi-x-circle-fill text-danger")" aria-hidden="true"></i>
+                    You @(VotedAccept ? "accepted" : "declined") it
+                </p>
+            }
+            else
+            {
+                <div class="build-request-buttons">
+                    @if (IsDecline)
+                    {
+                        <button type="button" class="build-request-button build-request-button--green" @onclick="ChooseNewLocationAsync">
+                            <i class="bi bi-pin-map" aria-hidden="true"></i>
+                            <span>New location</span>
+                        </button>
+                        <button type="button" class="build-request-button build-request-button--white" @onclick="CloseDecline">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                            <span>Close</span>
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="button" class="build-request-button build-request-button--green" disabled="@IsVoting" @onclick="() => VoteAsync(accept: true)">
+                            <i class="bi bi-hand-thumbs-up" aria-hidden="true"></i>
+                            <span>Accept</span>
+                        </button>
+                        <button type="button" class="build-request-button build-request-button--red" disabled="@IsVoting" @onclick="() => VoteAsync(accept: false)">
+                            <i class="bi bi-hand-thumbs-down" aria-hidden="true"></i>
+                            <span>Decline</span>
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+}

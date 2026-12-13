@@ -4,6 +4,7 @@ using USPSimGame.Data.Entities;
 using USPSimGame.Data.Enums;
 using USPSimGame.Services.Costing;
 using USPSimGame.Services.GameSessions;
+using USPSimGame.Services.Installations;
 using USPSimGame.Services.Plans;
 using USPSimGame.Services.Teams;
 
@@ -83,6 +84,9 @@ public class GameLoopBackgroundService : BackgroundService
                     var teamBudgetService = scope.ServiceProvider.GetRequiredService<USPSimGame.Services.Costing.ITeamBudgetService>();
                     var teamNotifier = scope.ServiceProvider.GetRequiredService<ITeamNotifierService>();
 
+                    // Open installation proposals are checked against the players who are in the game now.
+                    await scope.ServiceProvider.GetRequiredService<IInstallationService>().RecheckProposalsAsync(session.Id);
+
                     // 2. Automate Plan Lifecycle Transitions
                     var sessionPlans = await context.Plans
                         .Include(p => p.Features)
@@ -96,6 +100,14 @@ public class GameLoopBackgroundService : BackgroundService
                     foreach (var plan in sessionPlans)
                     {
                         int constructionMonths = await costService.CalculatePlanConstructionTimeMonthsAsync(plan.Id);
+
+                        // A placed installation waits for the votes, so it has no deadline: its finish month moves along.
+                        if (plan.State == PlanState.Requested && InstallationService.IsInstallationPlan(plan))
+                        {
+                            plan.StartMonth = nextMonth + constructionMonths;
+                            continue;
+                        }
+
                         int constructionStartMonth = plan.StartMonth - constructionMonths;
 
                         if (nextMonth >= plan.StartMonth)
@@ -148,7 +160,8 @@ public class GameLoopBackgroundService : BackgroundService
 
                     // 3. Run Simulators & Budget Monthly Tick
                     await orchestrator.RunMonthlySimulationAsync(session.Id, simMonth);
-                    await teamBudgetService.ApplyAnnualBudgetRefillAsync(session.Id, monthOfYear);
+                    // Income is paid before the snapshot so it shows up in this month's KPI.
+                    bool incomePaid = await teamBudgetService.ApplyMonthlyIncomeAsync(session.Id, simMonth);
                     await teamBudgetService.RecordInvestmentPointsSnapshotAsync(session.Id, simMonth);
 
                     // Execute deferred upfront investment point deductions for plans that just
@@ -164,7 +177,9 @@ public class GameLoopBackgroundService : BackgroundService
                     await budgetService.ProcessMonthlySimulationTickAsync(session.Id, simYear, monthOfYear);
 
                     // 4. Advance Month & Return to Play State
-                    session.CurrentMonth = simMonth + 1;
+                    // Teams added while the game was running have not had their starting budget yet.
+                    await teamBudgetService.ApplyStartingBudgetAsync(session.Id);
+                    session.CurrentMonth = nextMonth;
                     session.State = GameState.Play;
                     session.TargetMonthEndUtc = DateTime.UtcNow.AddSeconds(session.MonthDurationSeconds <= 0 ? 120 : session.MonthDurationSeconds);
                     session.RemainingSecondsOnPause = null;
@@ -175,6 +190,10 @@ public class GameLoopBackgroundService : BackgroundService
 
                     await notifier.NotifyGameStateChangedAsync(session);
                     await planNotifier.NotifyPlansChangedAsync(session.Id);
+                    if (incomePaid)
+                    {
+                        await teamNotifier.NotifyMonthlyIncomePaidAsync(session.Id);
+                    }
                 }
             }
         }

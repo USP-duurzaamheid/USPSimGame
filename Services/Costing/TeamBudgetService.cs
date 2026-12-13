@@ -15,25 +15,45 @@ public class TeamBudgetService : ITeamBudgetService
         _costCalculationService = costCalculationService;
     }
 
-    public async Task ApplyAnnualBudgetRefillAsync(int gameSessionId, int currentMonth)
+    /// <summary>
+    /// Adds each team's StartingBudget to its balance, once per team.
+    /// Safe to call repeatedly: teams that already got it are skipped.
+    /// </summary>
+    public async Task ApplyStartingBudgetAsync(int gameSessionId)
     {
-        // January 1st Annual Budget Refill
-        // Every team's InvestmentPointsBalance increases by their AnnualBudgetAllowance,
-        // regardless of the current balance (including negative/debt balances).
-        // This must run BEFORE the KPI snapshot for the same simulated month, so the
-        // increase is visible in that month's snapshot rather than the next one.
-        if (currentMonth != 1) return;
-
         await using var context = await _dbContextFactory.CreateDbContextAsync();
-        var teams = await context.Teams.Where(t => t.GameSessionId == gameSessionId).ToListAsync();
-        if (!teams.Any()) return;
+        var teams = await context.Teams
+            .Where(t => t.GameSessionId == gameSessionId && !t.StartingBudgetPaid)
+            .ToListAsync();
 
         foreach (var team in teams)
         {
-            team.InvestmentPointsBalance += team.AnnualBudgetAllowance;
+            team.InvestmentPointsBalance += team.StartingBudget;
+            team.StartingBudgetPaid = true;
         }
 
         await context.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Adds each team's MonthlyIncome to its balance, at most once per simulated month.
+    /// Returns true when at least one team was paid.
+    /// </summary>
+    public async Task<bool> ApplyMonthlyIncomeAsync(int gameSessionId, int simulatedMonth)
+    {
+        await using var context = await _dbContextFactory.CreateDbContextAsync();
+        var teams = await context.Teams
+            .Where(t => t.GameSessionId == gameSessionId && t.LastIncomePaidMonth != simulatedMonth)
+            .ToListAsync();
+
+        foreach (var team in teams)
+        {
+            team.InvestmentPointsBalance += team.MonthlyIncome;
+            team.LastIncomePaidMonth = simulatedMonth;
+        }
+
+        await context.SaveChangesAsync();
+        return teams.Count > 0;
     }
 
     public async Task ProcessMonthlySimulationTickAsync(int gameSessionId, int currentYear, int currentMonth)

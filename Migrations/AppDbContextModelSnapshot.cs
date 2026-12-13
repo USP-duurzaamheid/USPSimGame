@@ -720,6 +720,25 @@ namespace USPSimGame.Migrations
                             Key = "transformer-substation",
                             MonthlyExpensePointsPerUnit = 1.0,
                             Name = "Transformer Substation"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            BaseConstructionTimeMonths = 1,
+                            BaseInvestmentPoints = 30.0,
+                            BaseMonthlyExpensePoints = 0.0,
+                            Category = "Infrastructure",
+                            ConstructionTimeModifierPerUnit = 0.0,
+                            DefaultColor = "#1d4ed8",
+                            DefaultLineWidthPx = 2.0,
+                            Description = "A single solar panel placed on one grid dot.",
+                            GeometryType = "Point",
+                            Icon = "bi-sun-fill",
+                            InvestmentPointsPerUnit = 0.0,
+                            IsEnabledByDefault = true,
+                            Key = "solar-panel",
+                            MonthlyExpensePointsPerUnit = 0.0,
+                            Name = "Solar Panel"
                         });
                 });
 
@@ -886,9 +905,6 @@ namespace USPSimGame.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<double>("AnnualBudgetAllowance")
-                        .HasColumnType("double precision");
-
                     b.Property<string>("AreaDefinition")
                         .HasColumnType("text");
 
@@ -902,15 +918,27 @@ namespace USPSimGame.Migrations
                     b.Property<double>("InvestmentPointsBalance")
                         .HasColumnType("double precision");
 
+                    b.Property<int>("LastIncomePaidMonth")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime?>("LockedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("LockedBySessionId")
                         .HasColumnType("text");
 
+                    b.Property<double>("MonthlyIncome")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<double>("StartingBudget")
+                        .HasColumnType("double precision");
+
+                    b.Property<bool>("StartingBudgetPaid")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 

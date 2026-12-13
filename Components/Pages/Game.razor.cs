@@ -14,6 +14,7 @@ using USPSimGame.Services;
 using USPSimGame.Services.Auth;
 using USPSimGame.Services.PlayerSessions;
 using USPSimGame.Services.GameSessions;
+using USPSimGame.Services.Installations;
 using USPSimGame.Services.Teams;
 using USPSimGame.Services.Plans;
 using USPSimGame.Services.Layers;
@@ -44,6 +45,12 @@ public partial class Game : ComponentBase, IDisposable
     public IGameSessionNotifierService Notifier { get; set; } = default!;
 
     [Inject]
+    public IInstallationService InstallationService { get; set; } = default!;
+
+    [Inject]
+    public IPlanNotifierService PlanNotifier { get; set; } = default!;
+
+    [Inject]
     public IJSRuntime JSRuntime { get; set; } = default!;
 
     [Inject]
@@ -72,6 +79,9 @@ public partial class Game : ComponentBase, IDisposable
     protected List<DilemmaModel> MissedDilemmas { get; set; } = new();
     protected int SustainabilityPoints { get; set; } = GamePreviewData.PreviewControlBarConstants.SustainabilityPoints;
     protected List<FineModel> Fines { get; set; } = new();
+    protected double? LatestIncomeAmount { get; set; }
+    protected IReadOnlyList<InstallationOption> InstallationOptions => GamePreviewData.PreviewInstallationOptions;
+    protected bool ActivePlanIsInstallation => ActivePlan != null && USPSimGame.Services.Installations.InstallationService.IsInstallationPlan(ActivePlan);
 
     protected bool isMapPanelCollapsed { get; set; } = true;
 
@@ -168,6 +178,12 @@ public partial class Game : ComponentBase, IDisposable
         insightBurgerMenu?.OpenDilemmas();
     }
 
+    // After another team declined a placement, the build bar lets the team pick a new spot.
+    protected void OpenBuildMenu()
+    {
+        insightBurgerMenu?.OpenBuildings();
+    }
+
     protected void ReceiveFine(FineModel fine)
     {
         Fines.Insert(0, fine);
@@ -180,6 +196,49 @@ public partial class Game : ComponentBase, IDisposable
         {
             fine.EndedMonth = PlayerSessionState.CurrentGameSession?.CurrentMonth ?? 0;
         }
+    }
+
+    private const int IncomeToastVisibleMs = 6000;
+    private int _incomeToastVersion;
+
+    private async Task HandleMonthlyIncomePaidAsync(int sessionId)
+    {
+        var teamId = PlayerSessionState.CurrentTeam?.Id;
+        if (PlayerSessionState.CurrentGameSession?.Id != sessionId || teamId is not int id) return;
+
+        var team = await TeamService.GetTeamByIdAsync(id);
+        if (team == null || team.MonthlyIncome <= 0) return;
+
+        int version = ++_incomeToastVersion;
+        LatestIncomeAmount = team.MonthlyIncome;
+        await InvokeAsync(StateHasChanged);
+
+        // Fire-and-forget: the notifier awaits handlers one by one, so delaying here would stall the game loop.
+        _ = HideIncomeToastLaterAsync(version);
+    }
+
+    private async Task HideIncomeToastLaterAsync(int version)
+    {
+        try
+        {
+            await Task.Delay(IncomeToastVisibleMs, _previewEventsCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return; // page disposed
+        }
+
+        // Only hide if no newer income toast replaced this one in the meantime.
+        if (version == _incomeToastVersion)
+        {
+            LatestIncomeAmount = null;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    protected void CloseIncomeToast()
+    {
+        LatestIncomeAmount = null;
     }
 
     private void SchedulePreviewEvents()
@@ -298,8 +357,14 @@ public partial class Game : ComponentBase, IDisposable
                     }
                     SessionTeams = await TeamService.GetTeamsByGameSessionAsync(session.Id);
                     TeamNotifier.OnTeamAreaChanged += HandleTeamAreaChangedAsync;
+                    TeamNotifier.OnMonthlyIncomePaid += HandleMonthlyIncomePaidAsync;
                     Notifier.OnGameSessionStateChanged += HandleGameSessionStateChangedAsync;
+                    PlanNotifier.OnPlansChanged += HandlePlansChangedAsync;
                     await JSRuntime.InvokeVoidAsync("uspsim2d5.refreshTeamAreas", session.Id);
+                    // Example data until the backend decides which build cells lie in a shared zone.
+                    await JSRuntime.InvokeVoidAsync("uspsim2d5.renderSharedZones", GamePreviewData.PreviewSharedZones(InitialCenter.Longitude, InitialCenter.Latitude));
+                    await SyncInstallationsMonthAsync(session.CurrentMonth);
+                    await RefreshInstallationsAsync(session.Id);
 
                     _dotNetRef = DotNetObjectReference.Create(this);
                     await JSRuntime.InvokeVoidAsync("uspsim2d5.enableMapFeatureInspection", _dotNetRef);
@@ -326,8 +391,22 @@ public partial class Game : ComponentBase, IDisposable
     {
         if (PlayerSessionState.CurrentGameSession?.Id == sessionId)
         {
-            await JSRuntime.InvokeVoidAsync("uspsim2d5.refreshTeamAreas", sessionId);
+            // Not awaited: the game loop waits for this handler (it fires for every finished installation),
+            // and a screen that doesn't answer would hold up the month change of every game.
+            _ = RefreshTeamAreasAsync(sessionId);
             await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task RefreshTeamAreasAsync(int sessionId)
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("uspsim2d5.refreshTeamAreas", sessionId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Game.razor: Error refreshing the team areas on the map.");
         }
     }
 
@@ -346,6 +425,43 @@ public partial class Game : ComponentBase, IDisposable
                 MarkMissedDilemmas();
                 StateHasChanged();
             });
+            // Not awaited: the game loop waits for this handler, and a screen that doesn't answer would hold it up.
+            _ = SyncInstallationsMonthAsync(updatedSession.CurrentMonth);
+        }
+    }
+
+    // Proposals, votes and finished construction all change plans, so the installations on the map follow them.
+    private async Task HandlePlansChangedAsync(int sessionId)
+    {
+        if (PlayerSessionState.CurrentGameSession?.Id == sessionId)
+        {
+            await RefreshInstallationsAsync(sessionId);
+        }
+    }
+
+    private async Task RefreshInstallationsAsync(int sessionId)
+    {
+        try
+        {
+            var installations = await InstallationService.GetInstallationsAsync(sessionId);
+            await JSRuntime.InvokeVoidAsync("uspsim2d5.renderInstallations", installations);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Game.razor: Error showing the saved installations on the map.");
+        }
+    }
+
+    // Placed installations count their build time in game months, so the map needs the current month.
+    private async Task SyncInstallationsMonthAsync(int currentMonth)
+    {
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("uspsim2d5.setInstallationsMonth", currentMonth);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Game.razor: Error passing the current month to the installations on the map.");
         }
     }
 
@@ -488,7 +604,9 @@ public partial class Game : ComponentBase, IDisposable
     public void Dispose()
     {
         TeamNotifier.OnTeamAreaChanged -= HandleTeamAreaChangedAsync;
+        TeamNotifier.OnMonthlyIncomePaid -= HandleMonthlyIncomePaidAsync;
         Notifier.OnGameSessionStateChanged -= HandleGameSessionStateChangedAsync;
+        PlanNotifier.OnPlansChanged -= HandlePlansChangedAsync;
         _dotNetRef?.Dispose();
         _previewEventsCts.Cancel();
         _previewEventsCts.Dispose();
