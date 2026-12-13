@@ -27,7 +27,6 @@ else
                        ShowDilemmas="@(!PlayerSessionState.IsAdmin)"
                        Dilemmas="@Dilemmas"
                        NewDilemmaCode="@NewDilemmaCode"
-                       IsPreview="true"
                        BuildingsEnabled="@(PlayerSessionState.CurrentGameSession?.State is not null and not GameState.Setup)">
         <Buildings>
             <!-- Build Bar: pick an installation, then click grid dots -->
@@ -36,7 +35,9 @@ else
                 <InstallationBar Options="@InstallationOptions"
                                  GameSessionId="@(PlayerSessionState.CurrentGameSession?.Id ?? 0)"
                                  TeamId="@(PlayerSessionState.CurrentTeam?.Id ?? 0)"
-                                 Disabled="@ShowPlanAddEditPanel" />
+                                 TeamInstallations="@TeamInstallations"
+                                 Disabled="@ShowPlanAddEditPanel"
+                                 OnProposalRefused="HandleProposalRefusedAsync" />
             }
 
             <!-- Development Plans Panel -->
@@ -116,16 +117,8 @@ else
         <IncomeToast Amount="@incomeAmount" OnClose="CloseIncomeToast" />
     }
 
-    <!-- New Dilemma, Dilemma Completed and Deadline Missed Pop-ups, one at a time so they never overlap -->
-    @if (IncomingDilemma != null)
-    {
-        <DilemmaPopup Dilemma="@IncomingDilemma"
-                      CurrentMonth="@(PlayerSessionState.CurrentGameSession?.CurrentMonth ?? 0)"
-                      StartYear="@(PlayerSessionState.CurrentGameSession?.StartYear ?? 2026)"
-                      OnClose="CloseIncomingDilemma"
-                      OnViewGoals="ViewIncomingDilemma" />
-    }
-    else if (CompletedDilemmas.Count > 0)
+    <!-- Dilemma Completed, Deadline Missed and New Dilemma Pop-ups, one at a time so they never overlap -->
+    @if (CompletedDilemmas.Count > 0)
     {
         <DilemmaCompletedPopup @key="CompletedDilemmas[0].Code"
                                Dilemma="@CompletedDilemmas[0]"
@@ -138,6 +131,15 @@ else
                             Dilemma="@MissedDilemmas[0]"
                             OnClose="CloseMissedDilemma"
                             OnViewDilemmas="ViewMissedDilemma" />
+    }
+    else if (IncomingDilemma != null)
+    {
+        <DilemmaPopup @key="IncomingDilemma.Code"
+                      Dilemma="@IncomingDilemma"
+                      CurrentMonth="@(PlayerSessionState.CurrentGameSession?.CurrentMonth ?? 0)"
+                      StartYear="@(PlayerSessionState.CurrentGameSession?.StartYear ?? 2026)"
+                      OnClose="CloseIncomingDilemma"
+                      OnViewGoals="ViewIncomingDilemma" />
     }
 
     <!-- Map Geometry Properties Floating Panel -->

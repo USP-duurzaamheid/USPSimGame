@@ -210,6 +210,10 @@
     line-height: 1;
 }
 
+.dilemma-completed-points--late {
+    color: var(--game-text-muted);
+}
+
 @keyframes dilemma-completed-points {
     from {
         opacity: 0;

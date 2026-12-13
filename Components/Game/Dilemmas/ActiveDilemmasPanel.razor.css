@@ -123,10 +123,3 @@
     font-size: 13px;
     color: var(--game-text-muted);
 }
-
-.dilemmas-preview-note {
-    margin: 12px 2px 0;
-    font-size: 11px;
-    font-style: italic;
-    color: var(--game-text-muted);
-}

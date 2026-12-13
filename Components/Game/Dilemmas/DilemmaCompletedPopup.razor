@@ -13,20 +13,31 @@
             <span class="dilemma-completed-icon"><i class="bi bi-check-lg"></i></span>
         </div>
 
-        <span class="dilemma-completed-eyebrow">Government dilemma completed</span>
+        <span class="dilemma-completed-eyebrow">Challenge completed</span>
         <h2 id="dilemma-completed-title" class="dilemma-completed-title">@Dilemma.Title</h2>
-        <p class="dilemma-completed-subtitle">Your efforts are making the city greener</p>
+        @if (Dilemma.CompletedOnTime)
+        {
+            <p class="dilemma-completed-subtitle">Your efforts are making the city greener</p>
 
-        <p class="dilemma-completed-points">
-            <strong>+@Dilemma.RewardPoints</strong> Sustainability Points
-        </p>
+            <p class="dilemma-completed-points">
+                <strong>+@Dilemma.RewardPoints</strong> Sustainability Points
+            </p>
+        }
+        else
+        {
+            <p class="dilemma-completed-subtitle">Completed after the deadline, so the monthly fine stops</p>
+
+            <p class="dilemma-completed-points dilemma-completed-points--late">
+                <strong>0</strong> Sustainability Points
+            </p>
+        }
 
         <footer class="dilemma-completed-actions">
             <button type="button" class="dilemma-completed-button dilemma-completed-button--secondary" @onclick="CloseAsync">
                 Dismiss
             </button>
             <button @ref="primaryButton" type="button" class="dilemma-completed-button dilemma-completed-button--primary" @onclick="OnViewDilemmas">
-                View active dilemmas
+                View Challenges
             </button>
         </footer>
     </section>

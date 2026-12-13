@@ -5,8 +5,9 @@ namespace USPSimGame.Services.Installations;
 
 public interface IInstallationService
 {
-    // Saves an installation placed on the map as a proposal that every other team votes on.
-    Task<bool> ProposeInstallationAsync(int gameSessionId, int teamId, InstallationType type, string name, double longitude, double latitude);
+    // Saves an installation placed on the map as a proposal that every other team votes on,
+    // unless the team already has as many of it as it may place.
+    Task<InstallationProposalResult> ProposeInstallationAsync(int gameSessionId, int teamId, InstallationOption option, double longitude, double latitude);
 
     // Every installation in the session that is proposed, under construction or ready.
     Task<List<InstallationModel>> GetInstallationsAsync(int gameSessionId);

@@ -11,14 +11,19 @@ public partial class ActiveDilemmasPanel : ComponentBase
     [Parameter] public int CurrentMonth { get; set; }
     [Parameter] public int StartYear { get; set; } = 2026;
     [Parameter] public string? NewDilemmaCode { get; set; }
-    [Parameter] public bool IsPreview { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
     private ElementReference panel;
 
+    // Challenges that are not playable yet come last.
     protected List<DilemmaModel> RegularDilemmas => OpenDilemmas
         .Where(d => d.Category != DilemmaCategory.LongTerm)
+        .OrderBy(d => d.Status == DilemmaStatus.ComingSoon)
         .ToList();
+
+    protected int ActiveCount => RegularDilemmas.Count(d => d.Status != DilemmaStatus.ComingSoon);
+
+    protected bool HasReceivedDilemmas => Dilemmas.Any(d => d.Status != DilemmaStatus.ComingSoon);
 
     protected List<DilemmaModel> LongTermDilemmas => OpenDilemmas
         .Where(d => d.Category == DilemmaCategory.LongTerm)

@@ -3,6 +3,7 @@ using USPSimGame.Data;
 using USPSimGame.Data.Entities;
 using USPSimGame.Data.Enums;
 using USPSimGame.Services.Costing;
+using USPSimGame.Services.Dilemmas;
 using USPSimGame.Services.GameSessions;
 using USPSimGame.Services.Installations;
 using USPSimGame.Services.Plans;
@@ -123,7 +124,11 @@ public class GameLoopBackgroundService : BackgroundService
                                 // tick's KPI snapshot (see step 3 below), so the balance drop is first
                                 // reflected in the snapshot for nextMonth (== plan.StartMonth), matching
                                 // the month the plan actually shows as Implemented.
-                                newlyImplementedPlanIds.Add(plan.Id);
+                                // Placed installations were already paid when the other teams accepted them.
+                                if (!InstallationService.IsInstallationPlan(plan))
+                                {
+                                    newlyImplementedPlanIds.Add(plan.Id);
+                                }
                             }
                             else if (plan.State == PlanState.Draft || plan.State == PlanState.Consultation || plan.State == PlanState.Requested)
                             {
@@ -162,6 +167,8 @@ public class GameLoopBackgroundService : BackgroundService
                     await orchestrator.RunMonthlySimulationAsync(session.Id, simMonth);
                     // Income is paid before the snapshot so it shows up in this month's KPI.
                     bool incomePaid = await teamBudgetService.ApplyMonthlyIncomeAsync(session.Id, simMonth);
+                    // Dilemmas past their deadline cost a fine for the month that starts now.
+                    await scope.ServiceProvider.GetRequiredService<IDilemmaFineService>().ApplyMonthlyFinesAsync(session.Id, nextMonth);
                     await teamBudgetService.RecordInvestmentPointsSnapshotAsync(session.Id, simMonth);
 
                     // Execute deferred upfront investment point deductions for plans that just

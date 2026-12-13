@@ -11,6 +11,7 @@ public class InstallationModel
     public double Latitude { get; set; }
 
     // The team that placed it, shown as a small label in the team's colour.
+    public int TeamId { get; set; }
     public string TeamName { get; set; } = string.Empty;
     public string TeamColor { get; set; } = string.Empty;
 

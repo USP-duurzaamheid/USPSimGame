@@ -1,22 +1,32 @@
 @namespace USPSimGame.Components.Game.Installations
 
 <section class="installation-bar" aria-label="Place installations">
-    <span class="installation-bar-caption">@(PlacingOption != null ? "Click dots on the map" : "Pick one, then click the map")</span>
+    @if (PlacingOption == null && Message != null)
+    {
+        <span class="installation-bar-message @(IsMessageError ? "installation-bar-message--error" : null)" role="status">@Message</span>
+    }
+    else
+    {
+        <span class="installation-bar-caption">@(PlacingOption != null ? "Click dots on the map" : "Pick one, then click the map")</span>
+    }
     <div class="installation-bar-options">
         @foreach (var option in Options)
         {
             bool isActive = PlacingOption?.Type == option.Type;
+            bool isFull = IsFull(option);
             <button type="button" class="installation-bar-option @(isActive ? "installation-bar-option--active" : null)"
-                    aria-pressed="@(isActive ? "true" : "false")" disabled="@Disabled"
-                    title="@(Disabled ? "Close the development plan first" : null)"
+                    aria-pressed="@(isActive ? "true" : "false")" disabled="@(Disabled || isFull)"
+                    title="@(Disabled ? "Close the development plan first" : isFull ? LimitMessage(option) : null)"
                     @onclick="() => TogglePlacingAsync(option)">
                 <span class="installation-bar-icon @IconClass(option)"><i class="bi @option.Icon" aria-hidden="true"></i></span>
                 <span class="installation-bar-text">
                     <span class="installation-bar-name">@option.Name</span>
                     <span class="installation-bar-time">
                         <i class="bi bi-hourglass-split" aria-hidden="true"></i><span class="visually-hidden">Build time:</span> @option.BuildTime
+                        <i class="bi bi-coin" aria-hidden="true"></i><span class="visually-hidden">Cost:</span> @option.Cost CC
                     </span>
                 </span>
+                <span class="installation-bar-count" title="Placed by your team">@PlacedCount(option)/@option.MaxPerTeam</span>
             </button>
         }
     </div>

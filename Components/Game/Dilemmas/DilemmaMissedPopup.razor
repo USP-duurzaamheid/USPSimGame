@@ -5,13 +5,13 @@
              @onclick:stopPropagation="true" @onkeydown="HandleKeyDown">
         <span class="dilemma-missed-icon" aria-hidden="true"><i class="bi bi-clock"></i></span>
 
-        <span class="dilemma-missed-eyebrow">Government dilemma overdue</span>
+        <span class="dilemma-missed-eyebrow">Challenge overdue</span>
         <h2 id="dilemma-missed-title" class="dilemma-missed-title">@Dilemma.Title</h2>
-        <p class="dilemma-missed-subtitle">The deadline has passed, but you can still complete this dilemma</p>
+        <p class="dilemma-missed-subtitle">The deadline has passed. Complete it to stop the monthly fine. It no longer earns points.</p>
 
         <div class="dilemma-missed-fine">
             <span class="dilemma-missed-fine-label">
-                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Fine for missing the deadline
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Fine every month until it is completed
             </span>
             <strong class="dilemma-missed-fine-amount">-@Dilemma.FineCredits CC</strong>
         </div>
@@ -21,7 +21,7 @@
                 Dismiss
             </button>
             <button @ref="primaryButton" type="button" class="dilemma-missed-button dilemma-missed-button--primary" @onclick="OnViewDilemmas">
-                View active dilemmas
+                View Challenges
             </button>
         </footer>
     </section>

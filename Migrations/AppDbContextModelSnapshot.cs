@@ -739,6 +739,25 @@ namespace USPSimGame.Migrations
                             Key = "solar-panel",
                             MonthlyExpensePointsPerUnit = 0.0,
                             Name = "Solar Panel"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            BaseConstructionTimeMonths = 2,
+                            BaseInvestmentPoints = 10.0,
+                            BaseMonthlyExpensePoints = 0.0,
+                            Category = "Infrastructure",
+                            ConstructionTimeModifierPerUnit = 0.0,
+                            DefaultColor = "#0f9d6b",
+                            DefaultLineWidthPx = 2.0,
+                            Description = "A single charging point for electric cars placed on one grid dot.",
+                            GeometryType = "Point",
+                            Icon = "bi-ev-station-fill",
+                            InvestmentPointsPerUnit = 0.0,
+                            IsEnabledByDefault = true,
+                            Key = "charging-point",
+                            MonthlyExpensePointsPerUnit = 0.0,
+                            Name = "Charging Point"
                         });
                 });
 
@@ -917,6 +936,9 @@ namespace USPSimGame.Migrations
 
                     b.Property<double>("InvestmentPointsBalance")
                         .HasColumnType("double precision");
+
+                    b.Property<int>("LastFineMonth")
+                        .HasColumnType("integer");
 
                     b.Property<int>("LastIncomePaidMonth")
                         .HasColumnType("integer");

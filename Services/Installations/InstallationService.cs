@@ -17,8 +17,11 @@ public class InstallationService : IInstallationService
     private static readonly Dictionary<InstallationType, string> LayerKeys = new()
     {
         [InstallationType.SolarPanel] = "solar-panel",
-        [InstallationType.ChargingPoint] = "ev-charger-hub"
+        [InstallationType.ChargingPoint] = "charging-point"
     };
+
+    // Plans that put an installation on the map: proposed, under construction or ready.
+    private static readonly PlanState[] OnMapStates = [PlanState.Requested, PlanState.Approved, PlanState.Implementing, PlanState.Implemented];
 
     private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
     private readonly IPlanNotifierService _planNotifier;
@@ -46,32 +49,38 @@ public class InstallationService : IInstallationService
     // Placed installations carry their type in the feature properties; drawn development plans don't.
     public static bool IsInstallationPlan(Plan plan) => ReadInstallation(plan) != null;
 
-    public async Task<bool> ProposeInstallationAsync(int gameSessionId, int teamId, InstallationType type, string name, double longitude, double latitude)
+    public async Task<InstallationProposalResult> ProposeInstallationAsync(int gameSessionId, int teamId, InstallationOption option, double longitude, double latitude)
     {
         await using var context = await _dbContextFactory.CreateDbContextAsync();
         var session = await context.GameSessions.FindAsync(gameSessionId);
-        var definition = await context.PlannableLayerDefinitions.FirstOrDefaultAsync(d => d.Key == LayerKeys[type]);
-        if (session == null || definition == null) return false;
+        var definition = await context.PlannableLayerDefinitions.FirstOrDefaultAsync(d => d.Key == LayerKeys[option.Type]);
+        if (session == null || definition == null) return InstallationProposalResult.Failed;
 
-        // Sessions made before the solar panel layer existed don't have it yet.
+        var teamPlans = await context.Plans.AsNoTracking()
+            .Include(p => p.Features)
+            .Where(p => p.GameSessionId == gameSessionId && p.TeamId == teamId && OnMapStates.Contains(p.State))
+            .ToListAsync();
+        if (teamPlans.Count(p => ReadInstallation(p)?.Type == option.Type) >= option.MaxPerTeam) return InstallationProposalResult.LimitReached;
+
+        // Sessions made before an installation's layer existed don't have it yet.
         await _mapLayerService.AttachPlannableLayerToSessionAsync(gameSessionId, definition.Id);
         var layer = await context.GameSessionPlannableLayers
             .FirstAsync(l => l.GameSessionId == gameSessionId && l.PlannableLayerDefinitionId == definition.Id);
 
-        var plan = new Plan { GameSessionId = gameSessionId, TeamId = teamId, Name = name, State = PlanState.Requested };
+        var plan = new Plan { GameSessionId = gameSessionId, TeamId = teamId, Name = option.Name, State = PlanState.Requested };
         plan.Features.Add(new PlanFeature
         {
             GameSessionPlannableLayerId = layer.Id,
             GeoJsonGeometry = JsonSerializer.Serialize(new { type = "Point", coordinates = new[] { longitude, latitude } }),
-            PropertiesJson = JsonSerializer.Serialize(new { installationType = type.ToString() })
+            PropertiesJson = JsonSerializer.Serialize(new { installationType = option.Type.ToString() })
         });
         context.Plans.Add(plan);
 
         await ApplyVotesAsync(context, plan, definition, session.CurrentMonth);
         await context.SaveChangesAsync();
-        _logger.LogInformation("InstallationService: Team #{TeamId} proposed {Type} as Plan #{PlanId}.", teamId, type, plan.Id);
+        _logger.LogInformation("InstallationService: Team #{TeamId} proposed {Type} as Plan #{PlanId}.", teamId, option.Type, plan.Id);
         await _planNotifier.NotifyPlansChangedAsync(gameSessionId);
-        return true;
+        return InstallationProposalResult.Proposed;
     }
 
     public async Task<List<InstallationModel>> GetInstallationsAsync(int gameSessionId)
@@ -80,8 +89,7 @@ public class InstallationService : IInstallationService
         var plans = await context.Plans.AsNoTracking()
             .Include(p => p.Team)
             .Include(p => p.Features)
-            .Where(p => p.GameSessionId == gameSessionId
-                        && (p.State == PlanState.Requested || p.State == PlanState.Approved || p.State == PlanState.Implementing || p.State == PlanState.Implemented))
+            .Where(p => p.GameSessionId == gameSessionId && OnMapStates.Contains(p.State))
             .ToListAsync();
 
         return plans
@@ -96,6 +104,7 @@ public class InstallationService : IInstallationService
                 },
                 Longitude = installation.Longitude,
                 Latitude = installation.Latitude,
+                TeamId = p.TeamId,
                 TeamName = p.Team.Name,
                 TeamColor = p.Team.Color,
                 ReadyMonth = p.StartMonth
@@ -201,6 +210,18 @@ public class InstallationService : IInstallationService
         // StartMonth is the month construction is finished; the game loop builds the plan until then.
         plan.State = approved ? PlanState.Approved : PlanState.Requested;
         plan.StartMonth = currentMonth + _costCalculationService.CalculateFeatureConstructionTimeMonths(definition, plan.Features.First().GeoJsonGeometry);
+
+        // Once the other teams accept it, placing it costs the team its Campus Credits (Game Journey design v5.1).
+        // Only open proposals come here, so this happens once; the game loop does not charge installations again.
+        if (approved)
+        {
+            plan.TotalCalculatedInvestmentPoints = _costCalculationService.CalculateFeatureCost(definition, plan.Features.First().GeoJsonGeometry).TotalInvestmentPoints;
+            var team = await context.Teams.FindAsync(plan.TeamId);
+            if (team != null)
+            {
+                team.InvestmentPointsBalance -= plan.TotalCalculatedInvestmentPoints;
+            }
+        }
     }
 
     private static List<BuildRequestModel> ToBuildRequests(List<Plan> plans, Func<Plan, string> otherTeamName) => plans

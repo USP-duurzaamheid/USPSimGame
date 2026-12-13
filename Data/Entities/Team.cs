@@ -23,6 +23,9 @@ public class Team
     // Whether StartingBudget was paid. Guards against paying it twice.
     public bool StartingBudgetPaid { get; set; }
 
+    // Game month for which the dilemma fines were last charged. Guards against charging the same month twice.
+    public int LastFineMonth { get; set; } = -1;
+
     [NotMapped]
     public string? LockedByUserName { get; set; }
 }
