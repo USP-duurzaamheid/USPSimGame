@@ -95,7 +95,9 @@ public partial class PlansControlPanel : ComponentBase, IDisposable
         IsLoading = true;
         try
         {
-            Plans = await PlanService.GetSessionPlansAsync(GameSessionId, CurrentTeamId);
+            var plans = await PlanService.GetSessionPlansAsync(GameSessionId, CurrentTeamId);
+            // A player only sees their own team's plans; the admin sees every team's.
+            Plans = IsAdmin ? plans : plans.Where(p => p.TeamId == CurrentTeamId).ToList();
         }
         catch (Exception ex)
         {

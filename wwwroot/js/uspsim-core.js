@@ -56,6 +56,7 @@ window.uspsim2d5 = window.uspsim2d5 || {};
 window.uspsim2d5.configureMap = function (mapOL) {
   if (mapOL) {
     window.activeOlMap = mapOL.Map ? mapOL.Map : mapOL;
+    window.uspsim2d5.attachGrid();
     if (
       window._pendingLayersToRender &&
       window._pendingLayersToRender.length > 0
@@ -69,15 +70,21 @@ window.uspsim2d5.configureMap = function (mapOL) {
   }
 };
 
-// Utrecht Science Park: from the A27 to Tolakkerlaan, and from the A28 to the fields south of Toulouselaan.
+// Keeps the map inside a square play area around the session centre, so it works for every location.
 window.uspsim2d5.restrictToPlayArea = function (map) {
+  const playAreaKm2 = 25; // 5 x 5 km
+
   const view = map.getView();
-  const playArea = ol.proj.transformExtent(
-    [5.161, 52.077, 5.196, 52.094],
-    "EPSG:4326",
-    view.getProjection(),
-  );
-  if (!ol.extent.containsCoordinate(playArea, view.getCenter())) return;
+  const center = view.getCenter();
+  // Map units only equal metres at the equator, so scale by the latitude.
+  const scale = ol.proj.getPointResolution(view.getProjection(), 1, center);
+  const half = (Math.sqrt(playAreaKm2) * 1000) / 2 / scale;
+  const playArea = [
+    center[0] - half,
+    center[1] - half,
+    center[0] + half,
+    center[1] + half,
+  ];
 
   map.setView(
     new ol.View({

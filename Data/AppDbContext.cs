@@ -296,6 +296,26 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
                 BaseConstructionTimeMonths = 4,
                 ConstructionTimeModifierPerUnit = 1.0,
                 IsEnabledByDefault = true
+            },
+            // A single solar panel on one grid dot: 30 CC and 1 month to build (Game Journey design v5.1).
+            new PlannableLayerDefinition
+            {
+                Id = 6,
+                Key = "solar-panel",
+                Name = "Solar Panel",
+                Description = "A single solar panel placed on one grid dot.",
+                Category = MapLayerCategory.Infrastructure,
+                GeometryType = PlannableGeometryType.Point,
+                Icon = "bi-sun-fill",
+                DefaultColor = "#1d4ed8",
+                DefaultLineWidthPx = 2.0,
+                BaseInvestmentPoints = 30.0,
+                InvestmentPointsPerUnit = 0.0,
+                BaseMonthlyExpensePoints = 0.0,
+                MonthlyExpensePointsPerUnit = 0.0,
+                BaseConstructionTimeMonths = 1,
+                ConstructionTimeModifierPerUnit = 0.0,
+                IsEnabledByDefault = true
             }
         );
     }

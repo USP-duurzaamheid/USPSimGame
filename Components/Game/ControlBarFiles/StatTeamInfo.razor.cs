@@ -34,9 +34,9 @@ public partial class StatTeamInfo : ComponentBase, IDisposable
             }
             if (MonthlyExpenseBurden > 0)
             {
-                tooltip += $" · vaste lasten -{MonthlyExpenseBurden:N1} CC per maand";
+                tooltip += $" · running costs -{MonthlyExpenseBurden:N1} CC per month";
             }
-            return CurrentBalance < 0 ? $"{tooltip} · let op: je saldo is negatief!" : tooltip;
+            return CurrentBalance < 0 ? $"{tooltip} · note: your balance is negative!" : tooltip;
         }
     }
 
