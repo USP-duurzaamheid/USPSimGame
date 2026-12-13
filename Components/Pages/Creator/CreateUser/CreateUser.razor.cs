@@ -69,7 +69,7 @@ namespace USPSimGame.Components.Pages.Creator.CreateUser
       _isBusy = false;
     }
 
-    // De rest van het programma hoeft de DTO niet te kennen.
+    // The rest of the program does not need to know about this DTO.
     private class UserDto
     {
 

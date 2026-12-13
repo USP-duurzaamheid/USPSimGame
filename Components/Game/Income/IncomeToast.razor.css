@@ -1,0 +1,82 @@
+.income-toast {
+    position: fixed;
+    top: 96px;
+    left: 50%;
+    z-index: 3;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 400px;
+    max-width: calc(100vw - 24px);
+    padding: 14px;
+    border-left: 5px solid var(--game-green);
+    border-radius: var(--game-radius-md);
+    background-color: var(--game-surface);
+    box-shadow: var(--game-shadow);
+    color: var(--game-text-dark);
+    font-family: "Inter", var(--app-font-family);
+    transform: translateX(-50%);
+    animation: income-toast-in 0.25s ease-out;
+}
+
+@keyframes income-toast-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -10px);
+    }
+}
+
+.income-toast-icon {
+    flex-shrink: 0;
+    font-size: 24px;
+    line-height: 1;
+    color: var(--game-green);
+}
+
+.income-toast-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.income-toast-title {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.income-toast-amount {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--game-green);
+}
+
+.income-toast-reason {
+    font-size: 13px;
+    color: var(--game-text-muted);
+}
+
+.income-toast-close {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 8px;
+    background-color: #eef4f1;
+    color: var(--game-text-dark);
+    cursor: pointer;
+}
+
+.income-toast-close:hover {
+    background-color: rgba(92, 184, 141, 0.16);
+}
+
+@media (max-width: 768px) {
+    .income-toast {
+        top: 124px;
+    }
+}
