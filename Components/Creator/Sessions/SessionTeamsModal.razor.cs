@@ -37,7 +37,7 @@ public partial class SessionTeamsModal : ComponentBase
     protected string NewTeamName { get; set; } = string.Empty;
     protected string NewTeamColor { get; set; } = "#3b82f6";
     protected int NewTeamStartingBudget { get; set; } = 100;
-    protected int NewTeamMonthlyIncome { get; set; } = 10;
+    protected int NewTeamMonthlyIncome { get; set; } = 20;
     protected bool IsLoading { get; set; } = true;
 
     // Inline edit state
@@ -45,7 +45,7 @@ public partial class SessionTeamsModal : ComponentBase
     protected string EditingTeamName { get; set; } = string.Empty;
     protected string EditingTeamColor { get; set; } = "#3b82f6";
     protected int EditingTeamStartingBudget { get; set; } = 100;
-    protected int EditingTeamMonthlyIncome { get; set; } = 10;
+    protected int EditingTeamMonthlyIncome { get; set; } = 20;
 
     protected override async Task OnInitializedAsync()
     {
@@ -117,7 +117,7 @@ public partial class SessionTeamsModal : ComponentBase
         NewTeamName = string.Empty;
         NewTeamColor = "#3b82f6";
         NewTeamStartingBudget = 100;
-        NewTeamMonthlyIncome = 10;
+        NewTeamMonthlyIncome = 20;
     }
 
     protected async Task AddTeamToSessionAsync()
@@ -162,7 +162,7 @@ public partial class SessionTeamsModal : ComponentBase
         EditingTeamName = string.Empty;
         EditingTeamColor = "#3b82f6";
         EditingTeamStartingBudget = 100;
-        EditingTeamMonthlyIncome = 10;
+        EditingTeamMonthlyIncome = 20;
     }
 
     protected async Task SaveEditedTeamAsync()

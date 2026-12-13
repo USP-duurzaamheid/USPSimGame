@@ -9,7 +9,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace USPSimGame.Migrations
 {
     /// <inheritdoc />
-    public partial class TeamMonthlyIncome : Migration
+    public partial class InitialCommit : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -323,9 +323,7 @@ namespace USPSimGame.Migrations
                     LockedBySessionId = table.Column<string>(type: "text", nullable: true),
                     LockedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     InvestmentPointsBalance = table.Column<double>(type: "double precision", nullable: false),
-                    AnnualBudgetAllowance = table.Column<double>(type: "double precision", nullable: false),
-                    MonthlyIncome = table.Column<double>(type: "double precision", nullable: false),
-                    LastIncomePaidMonth = table.Column<int>(type: "integer", nullable: false)
+                    AnnualBudgetAllowance = table.Column<double>(type: "double precision", nullable: false)
                 },
                 constraints: table =>
                 {

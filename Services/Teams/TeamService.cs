@@ -294,7 +294,7 @@ public class TeamService : ITeamService
                     startingBudget = parsedBudget;
                 }
 
-                double monthlyIncome = 10;
+                double monthlyIncome = 20;
                 if (element.TryGetProperty("MonthlyIncome", out var incomeProp) && incomeProp.TryGetDouble(out var parsedIncome))
                 {
                     monthlyIncome = parsedIncome;

@@ -12,8 +12,8 @@ using USPSimGame.Data;
 namespace USPSimGame.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261211092025_ReplaceAnnualBudgetWithStartingBudget")]
-    partial class ReplaceAnnualBudgetWithStartingBudget
+    [Migration("20261127132144_InitialCommit")]
+    partial class InitialCommit
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -889,6 +889,9 @@ namespace USPSimGame.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<double>("AnnualBudgetAllowance")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("AreaDefinition")
                         .HasColumnType("text");
 
@@ -902,27 +905,15 @@ namespace USPSimGame.Migrations
                     b.Property<double>("InvestmentPointsBalance")
                         .HasColumnType("double precision");
 
-                    b.Property<int>("LastIncomePaidMonth")
-                        .HasColumnType("integer");
-
                     b.Property<DateTime?>("LockedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("LockedBySessionId")
                         .HasColumnType("text");
 
-                    b.Property<double>("MonthlyIncome")
-                        .HasColumnType("double precision");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
-
-                    b.Property<double>("StartingBudget")
-                        .HasColumnType("double precision");
-
-                    b.Property<bool>("StartingBudgetPaid")
-                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 

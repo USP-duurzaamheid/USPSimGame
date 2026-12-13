@@ -12,8 +12,8 @@ using USPSimGame.Data;
 namespace USPSimGame.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261202142548_AddTeamLastBudgetRefillYear")]
-    partial class AddTeamLastBudgetRefillYear
+    [Migration("20261213165408_AddTeamMonthlyIncomeAndStartingBudget")]
+    partial class AddTeamMonthlyIncomeAndStartingBudget
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -723,6 +723,25 @@ namespace USPSimGame.Migrations
                             Key = "transformer-substation",
                             MonthlyExpensePointsPerUnit = 1.0,
                             Name = "Transformer Substation"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            BaseConstructionTimeMonths = 1,
+                            BaseInvestmentPoints = 30.0,
+                            BaseMonthlyExpensePoints = 0.0,
+                            Category = "Infrastructure",
+                            ConstructionTimeModifierPerUnit = 0.0,
+                            DefaultColor = "#1d4ed8",
+                            DefaultLineWidthPx = 2.0,
+                            Description = "A single solar panel placed on one grid dot.",
+                            GeometryType = "Point",
+                            Icon = "bi-sun-fill",
+                            InvestmentPointsPerUnit = 0.0,
+                            IsEnabledByDefault = true,
+                            Key = "solar-panel",
+                            MonthlyExpensePointsPerUnit = 0.0,
+                            Name = "Solar Panel"
                         });
                 });
 
@@ -889,9 +908,6 @@ namespace USPSimGame.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<double>("AnnualBudgetAllowance")
-                        .HasColumnType("double precision");
-
                     b.Property<string>("AreaDefinition")
                         .HasColumnType("text");
 
@@ -904,9 +920,6 @@ namespace USPSimGame.Migrations
 
                     b.Property<double>("InvestmentPointsBalance")
                         .HasColumnType("double precision");
-
-                    b.Property<int>("LastBudgetRefillYear")
-                        .HasColumnType("integer");
 
                     b.Property<int>("LastIncomePaidMonth")
                         .HasColumnType("integer");
@@ -923,6 +936,12 @@ namespace USPSimGame.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<double>("StartingBudget")
+                        .HasColumnType("double precision");
+
+                    b.Property<bool>("StartingBudgetPaid")
+                        .HasColumnType("boolean");
 
                     b.HasKey("Id");
 
