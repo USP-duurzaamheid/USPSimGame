@@ -1,0 +1,175 @@
+.build-request {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 4;
+    width: 340px;
+    max-width: calc(100vw - 32px);
+    font-family: "Inter", var(--app-font-family);
+}
+
+.build-request-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 28px;
+    background-color: rgba(196, 196, 196, 0.92);
+    box-shadow: var(--game-shadow);
+    backdrop-filter: blur(12px);
+    color: #111111;
+    animation: build-request-in 0.25s ease-out;
+}
+
+/* The cards waiting behind the first one peek out above it. */
+.build-request-card--behind {
+    position: absolute;
+    inset: 0;
+    transform-origin: center top;
+    animation: none;
+}
+
+.build-request-card--depth-1 {
+    background-color: rgba(176, 176, 176, 0.9);
+    transform: translateY(-12px) scale(0.95);
+}
+
+.build-request-card--depth-2 {
+    background-color: rgba(160, 160, 160, 0.85);
+    transform: translateY(-24px) scale(0.9);
+}
+
+@keyframes build-request-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+}
+
+.build-request-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.build-request-header-icon {
+    font-size: 26px;
+}
+
+.build-request-title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+}
+
+.build-request-subtitle {
+    margin: 2px 0 0;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+}
+
+.build-request-subtitle span {
+    margin-left: 6px;
+}
+
+.build-request-body {
+    padding: 14px 16px;
+    border-radius: 20px;
+    background-color: #ffffff;
+}
+
+.build-request-name {
+    margin: 0 0 6px;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.build-request-text {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.build-request-location {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 13px;
+    color: inherit;
+    text-decoration: underline;
+}
+
+.build-request-location i {
+    font-size: 20px;
+}
+
+.build-request-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.build-request-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-height: 84px;
+    justify-content: center;
+    border: 0;
+    border-radius: 22px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #111111;
+}
+
+.build-request-button i {
+    font-size: 28px;
+}
+
+.build-request-button:disabled {
+    opacity: 0.6;
+}
+
+.build-request-button--green {
+    background-color: #7bba93;
+}
+
+.build-request-button--red {
+    background-color: #ef8565;
+    color: #ffffff;
+}
+
+.build-request-button--white {
+    background-color: #ffffff;
+}
+
+.build-request-result {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 84px;
+    margin: 0;
+    border-radius: 22px;
+    background-color: #ffffff;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.build-request-result i {
+    font-size: 24px;
+    color: var(--game-green-dark);
+}
+
+.build-request-location:focus-visible,
+.build-request-button:focus-visible {
+    outline: 3px solid var(--game-text-dark);
+    outline-offset: 2px;
+}

@@ -19,7 +19,6 @@ public partial class InsightBurgerMenu : ComponentBase
     [Parameter] public bool ShowDilemmas { get; set; } = true;
     [Parameter] public IReadOnlyList<DilemmaModel> Dilemmas { get; set; } = [];
     [Parameter] public string? NewDilemmaCode { get; set; }
-    [Parameter] public bool IsPreview { get; set; }
     [Parameter] public RenderFragment? Buildings { get; set; }
     [Parameter] public bool BuildingsEnabled { get; set; } = true;
 
@@ -49,6 +48,13 @@ public partial class InsightBurgerMenu : ComponentBase
     public void OpenDilemmas()
     {
         ActiveSlot = MenuSlot.Dilemmas;
+        StateHasChanged();
+    }
+
+    public void OpenBuildings()
+    {
+        if (!BuildingsEnabled) return;
+        ActiveSlot = MenuSlot.Buildings;
         StateHasChanged();
     }
 

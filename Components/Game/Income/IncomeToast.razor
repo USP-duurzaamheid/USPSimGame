@@ -1,0 +1,15 @@
+@namespace USPSimGame.Components.Game.Income
+
+<div class="income-toast" role="status" aria-live="polite">
+    <span class="income-toast-icon" aria-hidden="true">
+        <i class="bi bi-cash-coin"></i>
+    </span>
+    <div class="income-toast-body">
+        <strong class="income-toast-title">Monthly income received</strong>
+        <span class="income-toast-amount">+@Amount.ToString("N0") CC</span>
+        <span class="income-toast-reason">This has been added to your Campus Credits.</span>
+    </div>
+    <button type="button" class="income-toast-close" aria-label="Close notification" @onclick="OnClose">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+</div>

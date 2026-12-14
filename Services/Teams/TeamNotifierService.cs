@@ -5,30 +5,35 @@ public class TeamNotifierService : ITeamNotifierService
     private readonly ILogger<TeamNotifierService> _logger;
 
     public event Func<int, Task>? OnTeamAreaChanged;
+    public event Func<int, Task>? OnMonthlyIncomePaid;
 
     public TeamNotifierService(ILogger<TeamNotifierService> logger)
     {
         _logger = logger;
     }
 
-    public async Task NotifyTeamAreaChangedAsync(int gameSessionId)
+    public Task NotifyTeamAreaChangedAsync(int gameSessionId) =>
+        InvokeHandlersAsync(OnTeamAreaChanged, gameSessionId, "team area change");
+
+    public Task NotifyMonthlyIncomePaidAsync(int gameSessionId) =>
+        InvokeHandlersAsync(OnMonthlyIncomePaid, gameSessionId, "monthly income paid");
+
+    private async Task InvokeHandlersAsync(Func<int, Task>? eventHandlers, int gameSessionId, string eventName)
     {
-        if (OnTeamAreaChanged != null)
+        if (eventHandlers == null) return;
+
+        foreach (var handler in eventHandlers.GetInvocationList())
         {
-            var handlers = OnTeamAreaChanged.GetInvocationList();
-            foreach (var handler in handlers)
+            try
             {
-                try
+                if (handler is Func<int, Task> func)
                 {
-                    if (handler is Func<int, Task> func)
-                    {
-                        await func.Invoke(gameSessionId);
-                    }
+                    await func.Invoke(gameSessionId);
                 }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "TeamNotifierService: Error invoking team area change handler.");
-                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "TeamNotifierService: Error invoking {EventName} handler.", eventName);
             }
         }
     }

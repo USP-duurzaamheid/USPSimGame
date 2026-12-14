@@ -24,8 +24,7 @@ public partial class DilemmaPopup : ComponentBase
             var monthsLeft = Dilemma.MonthsLeft(CurrentMonth);
             return monthsLeft switch
             {
-                <= 0 => "this month only",
-                1 => "1 month left",
+                <= 1 => "this month only",
                 < 24 => $"{monthsLeft} months left",
                 _ => $"{monthsLeft / 12} years left"
             };

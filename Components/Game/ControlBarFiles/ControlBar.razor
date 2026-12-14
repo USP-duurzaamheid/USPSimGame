@@ -28,7 +28,7 @@
             </div>
             <div class="control-bar-item">
                 <Stat Icon="bi-star" Label="Sustainability points"
-                      Value="@SustainabilityPoints.ToString()" Unit="pts" IsPreview="true" />
+                      Value="@SustainabilityPoints.ToString()" Unit="pts" />
             </div>
             <div class="control-bar-item">
                 <StatTeamInfo TeamId="@team.Id" />
@@ -41,7 +41,7 @@
                 <StatDisruption NoisePollution="@NoisePollution" IsPreview="true" />
             </div>
             <div class="control-bar-item">
-                <StatFines Fines="@Fines" StartYear="@(session?.StartYear ?? 2026)" IsPreview="true" />
+                <StatFines Fines="@Fines" StartYear="@(session?.StartYear ?? 2026)" />
             </div>
         }
     </div>

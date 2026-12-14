@@ -4,5 +4,8 @@ public enum DilemmaStatus
 {
     Active,
     Completed,
-    Missed
+    Missed,
+
+    // Shown greyed out in the list, but not playable yet.
+    ComingSoon
 }

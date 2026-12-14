@@ -25,8 +25,14 @@ public partial class ControlBar : ComponentBase, IDisposable
     [Inject]
     public NavigationManager Navigation { get; set; } = default!;
 
+    [Inject]
+    public ITeamPresenceTracker TeamPresence { get; set; } = default!;
+
     [Parameter]
     public IReadOnlyList<FineModel> Fines { get; set; } = [];
+
+    [Parameter]
+    public int SustainabilityPoints { get; set; }
 
     protected bool ShowStateControlPanel { get; set; } = false;
     protected int DurationMinutes { get; set; } = 2;
@@ -34,7 +40,6 @@ public partial class ControlBar : ComponentBase, IDisposable
 
     private System.Threading.Timer? _clientTimer;
 
-    protected int SustainabilityPoints => GamePreviewData.PreviewControlBarConstants.SustainabilityPoints;
     protected int RenewableElectricityPercent => GamePreviewData.PreviewControlBarConstants.RenewableElectricityPercent;
     protected NoisePollutionInfo NoisePollution => GamePreviewData.PreviewNoisePollutionInfo;
 
@@ -162,6 +167,8 @@ public partial class ControlBar : ComponentBase, IDisposable
     protected void Disconnect()
     {
         var returnPath = PlayerSessionState.IsAdmin ? "/creator" : "/";
+        // Leaving frees the team for another player.
+        TeamPresence.Release(PlayerSessionState);
         PlayerSessionState.ClearSession();
         Navigation.NavigateTo(returnPath);
     }

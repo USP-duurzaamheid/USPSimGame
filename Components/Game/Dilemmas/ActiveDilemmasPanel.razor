@@ -14,16 +14,16 @@
 
     <div class="dilemmas-panel-body">
         <h3 class="dilemmas-section-title">
-            Active <span class="dilemmas-section-count">@RegularDilemmas.Count</span>
+            Active <span class="dilemmas-section-count">@ActiveCount</span>
         </h3>
-        @if (RegularDilemmas.Count == 0)
+        @if (ActiveCount == 0)
         {
             <p class="dilemmas-empty">
                 <i class="bi bi-check2-circle" aria-hidden="true"></i>
-                No active challenges. New challenges appear automatically during the game.
+                @(HasReceivedDilemmas ? "No active challenges." : "Your first challenge arrives when the game starts.")
             </p>
         }
-        else
+        @if (RegularDilemmas.Count > 0)
         {
             <div class="dilemmas-list">
                 @foreach (var dilemma in RegularDilemmas)
@@ -44,11 +44,6 @@
                     <DilemmaCard @key="dilemma.Code" Dilemma="dilemma" CurrentMonth="CurrentMonth" StartYear="StartYear" IsNew="@(dilemma.Code == NewDilemmaCode)" />
                 }
             </div>
-        }
-
-        @if (IsPreview)
-        {
-            <p class="dilemmas-preview-note">Sample data: will be replaced by the real challenges from the game.</p>
         }
     </div>
 </section>

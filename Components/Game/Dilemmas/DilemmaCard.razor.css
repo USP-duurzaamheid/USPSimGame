@@ -20,6 +20,13 @@
     background-color: #fff6f6;
 }
 
+.dilemma-card--soon {
+    border-left-color: #c3ccc8;
+    background-color: #f4f6f5;
+    opacity: 0.6;
+    filter: grayscale(1);
+}
+
 .dilemma-card-tags {
     display: flex;
     flex-wrap: wrap;
@@ -51,6 +58,16 @@
 
 .dilemma-tag--new {
     background-color: var(--game-green);
+    color: #fff;
+}
+
+.dilemma-tag--overdue {
+    background-color: var(--game-danger);
+    color: #fff;
+}
+
+.dilemma-tag--soon {
+    background-color: #5f6b66;
     color: #fff;
 }
 
@@ -111,6 +128,10 @@
     align-items: center;
     gap: 4px;
     color: var(--game-text-dark);
+}
+
+.dilemma-reward--lost {
+    color: var(--game-text-muted);
 }
 
 .dilemma-reward .bi {

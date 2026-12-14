@@ -53,12 +53,13 @@ public partial class LayerControls : ComponentBase
     protected bool ShowTeamAreas { get; set; } = true;
     protected bool ShowImplementedFeatures { get; set; } = true;
     protected bool ShowGrid { get; set; } = true;
+    protected bool ShowSharedZones { get; set; } = true;
     protected string ActiveTab { get; set; } = "layers";
     protected int? DraggedIndex { get; set; }
 
-    protected int TotalLayersCount => SessionLayers.Count + 3;
+    protected int TotalLayersCount => SessionLayers.Count + 4;
 
-    protected int VisibleCount => LayerVisibilities.Values.Count(v => v) + (ShowTeamAreas ? 1 : 0) + (ShowImplementedFeatures ? 1 : 0) + (ShowGrid ? 1 : 0);
+    protected int VisibleCount => LayerVisibilities.Values.Count(v => v) + (ShowTeamAreas ? 1 : 0) + (ShowImplementedFeatures ? 1 : 0) + (ShowGrid ? 1 : 0) + (ShowSharedZones ? 1 : 0);
 
     protected override void OnInitialized()
     {
@@ -159,6 +160,20 @@ public partial class LayerControls : ComponentBase
         catch (Exception ex)
         {
             Console.WriteLine($"[LayerControls] JS Error toggling grid visibility: {ex.Message}");
+        }
+    }
+
+    // Shared zones always lie just above the base map, so like the grid they stay out of the z-order list.
+    protected async Task ToggleSharedZonesVisibilityAsync(bool isVisible)
+    {
+        ShowSharedZones = isVisible;
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("uspsim2d5.toggleSharedZonesVisibility", isVisible);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[LayerControls] JS Error toggling shared zones visibility: {ex.Message}");
         }
     }
 

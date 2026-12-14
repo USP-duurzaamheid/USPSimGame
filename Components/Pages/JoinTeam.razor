@@ -78,15 +78,24 @@
                     {
                         var teamId = team.Id;
                         var isSelected = teamId == SelectedTeamId;
+                        var isTaken = IsTaken(team);
                         <button type="button"
-                                class="team-row @(isSelected ? "team-row--selected" : null)"
+                                class="team-row @(isSelected ? "team-row--selected" : null) @(isTaken ? "team-row--taken" : null)"
                                 aria-pressed="@(isSelected ? "true" : "false")"
+                                disabled="@isTaken"
                                 @onclick="() => SelectedTeamId = teamId">
                             <span class="team-row-left">
                                 <span class="team-badge">@GetInitials(team.Name)</span>
                                 <span class="team-name">@team.Name</span>
                             </span>
-                            <span class="team-connection"></span>
+                            @if (isTaken)
+                            {
+                                <span class="team-taken">In use</span>
+                            }
+                            else
+                            {
+                                <span class="team-connection" title="Free"></span>
+                            }
                         </button>
                     }
                 </div>

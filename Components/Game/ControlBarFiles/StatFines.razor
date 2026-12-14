@@ -8,7 +8,6 @@
               Caption="Fine"
               Value="@ActiveCount.ToString()"
               IsWarning="@(ActiveCount > 0)"
-              IsPreview="@IsPreview"
               Title="Fines for missed deadlines, click for details" />
     </StatContent>
     <ChildContent>
@@ -37,11 +36,6 @@
                     </li>
                 }
             </ul>
-        }
-
-        @if (IsPreview)
-        {
-            <p class="fines-preview-note">Sample data: will be replaced by the real fines from the game.</p>
         }
     </ChildContent>
 </StatPanel>
