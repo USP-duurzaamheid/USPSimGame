@@ -63,8 +63,9 @@ public partial class Game : ComponentBase, IDisposable
     protected PlansControlPanel? plansControlPanel;
     protected MapFeaturePropertiesPanel? propertiesPanel;
     private DotNetObjectReference<Game>? _dotNetRef;
-    private readonly CancellationTokenSource _previewEventsCts = new();
-    private bool _previewEventsScheduled;
+    // Cancelled when the game screen closes.
+    private readonly CancellationTokenSource _closedCts = new();
+    private bool _dilemmaProgressLoaded;
 
     protected bool ShowPlanAddEditPanel { get; set; } = false;
     protected Plan? PlanToEdit { get; set; }
@@ -75,8 +76,12 @@ public partial class Game : ComponentBase, IDisposable
     protected List<DilemmaModel> Dilemmas { get; set; } = new();
     protected DilemmaModel? IncomingDilemma { get; set; }
     protected string? NewDilemmaCode { get; set; }
+    protected List<DilemmaModel> CompletedDilemmas { get; set; } = new();
+    protected List<DilemmaModel> MissedDilemmas { get; set; } = new();
+    protected int SustainabilityPoints { get; set; }
     protected List<FineModel> Fines { get; set; } = new();
-    protected FineModel? LatestFine { get; set; }
+    // The team's installations on the map: the build bar counts them and the dilemmas check which ones are built.
+    protected List<InstallationModel> TeamInstallations { get; set; } = new();
     protected double? LatestIncomeAmount { get; set; }
     protected IReadOnlyList<InstallationOption> InstallationOptions => GamePreviewData.PreviewInstallationOptions;
     protected bool ActivePlanIsInstallation => ActivePlan != null && USPSimGame.Services.Installations.InstallationService.IsInstallationPlan(ActivePlan);
@@ -96,14 +101,6 @@ public partial class Game : ComponentBase, IDisposable
         }
     }
 
-    protected void ReceiveDilemma(DilemmaModel dilemma)
-    {
-        Dilemmas.RemoveAll(d => d.Code == dilemma.Code);
-        Dilemmas.Insert(0, dilemma);
-        NewDilemmaCode = dilemma.Code;
-        IncomingDilemma = dilemma;
-    }
-
     protected void CloseIncomingDilemma()
     {
         IncomingDilemma = null;
@@ -115,31 +112,85 @@ public partial class Game : ComponentBase, IDisposable
         insightBurgerMenu?.OpenDilemmas();
     }
 
+    // The challenges follow the game month and the team's own installations (see DilemmaSchedule). Opening the game
+    // only restores them; the pop-ups are for what happens while the player is playing.
+    private void UpdateDilemmaProgress()
+    {
+        // Dilemmas are only shown to players, not to the game admin.
+        if (PlayerSessionState.IsAdmin)
+        {
+            return;
+        }
+
+        var session = PlayerSessionState.CurrentGameSession;
+        int currentMonth = session?.CurrentMonth ?? 0;
+        var updated = DilemmaSchedule.Build(
+            GamePreviewData.PreviewMvpDilemmas(),
+            gameStarted: session != null && session.State != GameState.Setup,
+            currentMonth,
+            TeamInstallations);
+
+        if (_dilemmaProgressLoaded)
+        {
+            foreach (var dilemma in updated.Where(d => d.Status != DilemmaStatus.ComingSoon))
+            {
+                var before = Dilemmas.FirstOrDefault(d => d.Code == dilemma.Code);
+                if (dilemma.Status == DilemmaStatus.Completed && before?.Status != DilemmaStatus.Completed)
+                {
+                    CompletedDilemmas.Add(dilemma);
+                    if (IncomingDilemma?.Code == dilemma.Code) IncomingDilemma = null;
+                }
+                else if (dilemma.Status == DilemmaStatus.Missed && before?.Status != DilemmaStatus.Missed)
+                {
+                    MissedDilemmas.Add(dilemma);
+                }
+
+                if (before == null && dilemma.Status != DilemmaStatus.Completed)
+                {
+                    IncomingDilemma = dilemma;
+                    NewDilemmaCode = dilemma.Code;
+                }
+            }
+        }
+
+        Dilemmas = updated;
+        // The same fines the server charges each month (DilemmaFineService).
+        Fines = updated.Select(d => d.ToFine(currentMonth)).OfType<FineModel>().ToList();
+        SustainabilityPoints = updated.Where(d => d.CompletedOnTime).Sum(d => d.RewardPoints);
+    }
+
+    protected void CloseCompletedDilemma()
+    {
+        if (CompletedDilemmas.Count > 0)
+        {
+            CompletedDilemmas.RemoveAt(0);
+        }
+    }
+
+    protected void ViewCompletedDilemma()
+    {
+        CompletedDilemmas.Clear();
+        insightBurgerMenu?.OpenDilemmas();
+    }
+
+    protected void CloseMissedDilemma()
+    {
+        if (MissedDilemmas.Count > 0)
+        {
+            MissedDilemmas.RemoveAt(0);
+        }
+    }
+
+    protected void ViewMissedDilemma()
+    {
+        MissedDilemmas.Clear();
+        insightBurgerMenu?.OpenDilemmas();
+    }
+
     // After another team declined a placement, the build bar lets the team pick a new spot.
     protected void OpenBuildMenu()
     {
         insightBurgerMenu?.OpenBuildings();
-    }
-
-    protected void ReceiveFine(FineModel fine)
-    {
-        Fines.Insert(0, fine);
-        LatestFine = fine;
-    }
-
-    protected void StopFine(string dilemmaCode)
-    {
-        var fine = Fines.FirstOrDefault(f => f.DilemmaCode == dilemmaCode && f.IsActive);
-        if (fine != null)
-        {
-            fine.EndedMonth = PlayerSessionState.CurrentGameSession?.CurrentMonth ?? 0;
-            LatestFine = fine;
-        }
-    }
-
-    protected void CloseFineToast()
-    {
-        LatestFine = null;
     }
 
     private const int IncomeToastVisibleMs = 6000;
@@ -165,7 +216,7 @@ public partial class Game : ComponentBase, IDisposable
     {
         try
         {
-            await Task.Delay(IncomeToastVisibleMs, _previewEventsCts.Token);
+            await Task.Delay(IncomeToastVisibleMs, _closedCts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -185,51 +236,6 @@ public partial class Game : ComponentBase, IDisposable
         LatestIncomeAmount = null;
     }
 
-    private void SchedulePreviewEvents()
-    {
-        var session = PlayerSessionState.CurrentGameSession;
-        if (_previewEventsScheduled || session == null || PlayerSessionState.IsAdmin || session.State == GameState.Setup)
-        {
-            return;
-        }
-
-        _previewEventsScheduled = true;
-        _ = RunPreviewEventsAsync();
-    }
-
-    private async Task RunPreviewEventsAsync()
-    {
-        try
-        {
-            int CurrentMonth() => PlayerSessionState.CurrentGameSession?.CurrentMonth ?? 0;
-
-            await Task.Delay(TimeSpan.FromSeconds(4), _previewEventsCts.Token);
-            await InvokeAsync(() =>
-            {
-                ReceiveDilemma(GamePreviewData.PreviewIncomingDilemma(CurrentMonth()));
-                StateHasChanged();
-            });
-
-            await Task.Delay(TimeSpan.FromSeconds(8), _previewEventsCts.Token);
-            await InvokeAsync(() =>
-            {
-                ReceiveFine(GamePreviewData.PreviewIncomingFine(CurrentMonth()));
-                StateHasChanged();
-            });
-
-            await Task.Delay(TimeSpan.FromSeconds(20), _previewEventsCts.Token);
-            await InvokeAsync(() =>
-            {
-                StopFine(GamePreviewData.PreviewStoppingFineDilemmaCode);
-                StateHasChanged();
-            });
-        }
-        catch (TaskCanceledException)
-        {
-            // The game screen was closed before the example events finished.
-        }
-    }
-
     protected Coordinate InitialCenter { get; private set; } = new Coordinate(5.17516, 52.08640);
     protected double InitialZoom { get; private set; } = 15;
 
@@ -246,8 +252,7 @@ public partial class Game : ComponentBase, IDisposable
         }
 
         InitialZoom = session?.Zoom ?? 15;
-        Dilemmas = GamePreviewData.PreviewGetCurrentDilemmas(session?.CurrentMonth ?? 0);
-        Fines = GamePreviewData.PreviewGetCurrentFines(session?.CurrentMonth ?? 0);
+        UpdateDilemmaProgress();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -268,8 +273,6 @@ public partial class Game : ComponentBase, IDisposable
 
             if (session != null)
             {
-                SchedulePreviewEvents();
-
                 try
                 {
                     Logger.LogInformation("Game.razor: Loading session map layers for Session #{Id}...", session.Id);
@@ -356,8 +359,11 @@ public partial class Game : ComponentBase, IDisposable
             PlayerSessionState.CurrentGameSession.MonthDurationSeconds = updatedSession.MonthDurationSeconds;
             PlayerSessionState.CurrentGameSession.TargetMonthEndUtc = updatedSession.TargetMonthEndUtc;
             PlayerSessionState.CurrentGameSession.RemainingSecondsOnPause = updatedSession.RemainingSecondsOnPause;
-            SchedulePreviewEvents();
-            await InvokeAsync(StateHasChanged);
+            await InvokeAsync(() =>
+            {
+                UpdateDilemmaProgress();
+                StateHasChanged();
+            });
             // Not awaited: the game loop waits for this handler, and a screen that doesn't answer would hold it up.
             _ = SyncInstallationsMonthAsync(updatedSession.CurrentMonth);
         }
@@ -377,11 +383,30 @@ public partial class Game : ComponentBase, IDisposable
         try
         {
             var installations = await InstallationService.GetInstallationsAsync(sessionId);
+            await InvokeAsync(() =>
+            {
+                TeamInstallations = installations.Where(i => i.TeamId == PlayerSessionState.CurrentTeam?.Id).ToList();
+                UpdateDilemmaProgress();
+                StateHasChanged();
+            });
             await JSRuntime.InvokeVoidAsync("uspsim2d5.renderInstallations", installations);
         }
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Game.razor: Error showing the saved installations on the map.");
+        }
+        finally
+        {
+            _dilemmaProgressLoaded = true;
+        }
+    }
+
+    // A placement that was not saved is already drawn on the map, so the map is drawn again from the saved list.
+    protected async Task HandleProposalRefusedAsync()
+    {
+        if (PlayerSessionState.CurrentGameSession is { } session)
+        {
+            await RefreshInstallationsAsync(session.Id);
         }
     }
 
@@ -541,7 +566,7 @@ public partial class Game : ComponentBase, IDisposable
         Notifier.OnGameSessionStateChanged -= HandleGameSessionStateChangedAsync;
         PlanNotifier.OnPlansChanged -= HandlePlansChangedAsync;
         _dotNetRef?.Dispose();
-        _previewEventsCts.Cancel();
-        _previewEventsCts.Dispose();
+        _closedCts.Cancel();
+        _closedCts.Dispose();
     }
 }

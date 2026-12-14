@@ -18,17 +18,28 @@
     color: var(--game-text-muted);
 }
 
+.installation-bar-message {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--game-green-dark);
+}
+
+.installation-bar-message--error {
+    color: var(--game-danger);
+}
+
 .installation-bar-options {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
 }
 
 .installation-bar-option {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 56px;
+    gap: 10px;
+    min-height: 52px;
     padding: 8px 10px;
     border: 1px solid var(--game-divider);
     border-radius: 14px;
@@ -81,6 +92,7 @@
 
 .installation-bar-text {
     display: flex;
+    flex: 1;
     flex-direction: column;
     gap: 2px;
     min-width: 0;
@@ -95,6 +107,20 @@
 .installation-bar-time {
     font-size: 12px;
     color: var(--game-text-muted);
+}
+
+.installation-bar-time .bi-coin {
+    margin-left: 4px;
+}
+
+.installation-bar-count {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: #e3ebe7;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--game-text-dark);
 }
 
 .installation-placing {

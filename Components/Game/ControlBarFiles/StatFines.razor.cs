@@ -8,7 +8,6 @@ public partial class StatFines : ComponentBase
 {
     [Parameter, EditorRequired] public IReadOnlyList<FineModel> Fines { get; set; } = [];
     [Parameter] public int StartYear { get; set; } = 2026;
-    [Parameter] public bool IsPreview { get; set; }
 
     protected int ActiveCount => Fines.Count(f => f.IsActive);
 

@@ -16,7 +16,7 @@
 }
 else
 {
-    <ControlBar Fines="@Fines" />
+    <ControlBar Fines="@Fines" SustainabilityPoints="@SustainabilityPoints" />
 
     <!-- Bottom-Left Insight Burger Menu -->
     <InsightBurgerMenu @ref="insightBurgerMenu"
@@ -27,7 +27,6 @@ else
                        ShowDilemmas="@(!PlayerSessionState.IsAdmin)"
                        Dilemmas="@Dilemmas"
                        NewDilemmaCode="@NewDilemmaCode"
-                       IsPreview="true"
                        BuildingsEnabled="@(PlayerSessionState.CurrentGameSession?.State is not null and not GameState.Setup)">
         <Buildings>
             <!-- Build Bar: pick an installation, then click grid dots -->
@@ -36,7 +35,9 @@ else
                 <InstallationBar Options="@InstallationOptions"
                                  GameSessionId="@(PlayerSessionState.CurrentGameSession?.Id ?? 0)"
                                  TeamId="@(PlayerSessionState.CurrentTeam?.Id ?? 0)"
-                                 Disabled="@ShowPlanAddEditPanel" />
+                                 TeamInstallations="@TeamInstallations"
+                                 Disabled="@ShowPlanAddEditPanel"
+                                 OnProposalRefused="HandleProposalRefusedAsync" />
             }
 
             <!-- Development Plans Panel -->
@@ -110,22 +111,31 @@ else
                            OnChooseNewLocation="OpenBuildMenu" />
     }
 
-    <!-- Fine Message -->
-    @if (LatestFine != null)
-    {
-        <FineToast Fine="@LatestFine" OnClose="CloseFineToast" />
-    }
-
     <!-- Monthly Income Message -->
     @if (LatestIncomeAmount is double incomeAmount)
     {
         <IncomeToast Amount="@incomeAmount" OnClose="CloseIncomeToast" />
     }
 
-    <!-- New Dilemma Pop-up -->
-    @if (IncomingDilemma != null)
+    <!-- Dilemma Completed, Deadline Missed and New Dilemma Pop-ups, one at a time so they never overlap -->
+    @if (CompletedDilemmas.Count > 0)
     {
-        <DilemmaPopup Dilemma="@IncomingDilemma"
+        <DilemmaCompletedPopup @key="CompletedDilemmas[0].Code"
+                               Dilemma="@CompletedDilemmas[0]"
+                               OnClose="CloseCompletedDilemma"
+                               OnViewDilemmas="ViewCompletedDilemma" />
+    }
+    else if (MissedDilemmas.Count > 0)
+    {
+        <DilemmaMissedPopup @key="MissedDilemmas[0].Code"
+                            Dilemma="@MissedDilemmas[0]"
+                            OnClose="CloseMissedDilemma"
+                            OnViewDilemmas="ViewMissedDilemma" />
+    }
+    else if (IncomingDilemma != null)
+    {
+        <DilemmaPopup @key="IncomingDilemma.Code"
+                      Dilemma="@IncomingDilemma"
                       CurrentMonth="@(PlayerSessionState.CurrentGameSession?.CurrentMonth ?? 0)"
                       StartYear="@(PlayerSessionState.CurrentGameSession?.StartYear ?? 2026)"
                       OnClose="CloseIncomingDilemma"

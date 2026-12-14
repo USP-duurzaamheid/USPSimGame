@@ -5,71 +5,43 @@ namespace USPSimGame.Data.Preview;
 
 public static partial class GamePreviewData
 {
-    public static DilemmaModel PreviewIncomingDilemma(int currentMonth) => new()
+    // The three MVP challenges from the Game Journey design document (v5.1), in the order they arrive (see DilemmaSchedule).
+    // I-01 runs 2 months, I-02 3 months; a missed one costs 15 CC. Points from the challenge catalogue (I-01 +100, I-02 +150).
+    // I-01 asks for two solar panels instead of the document's one (team decision). M-03 is not playable yet.
+    public static List<DilemmaModel> PreviewMvpDilemmas() => new()
     {
-        Code = "I-01",
-        Title = "Place one solar panel",
-        Assignment = "Place a solar panel in your organization's installation area. Construction takes 1 month.",
-        Category = DilemmaCategory.Guided,
-        DeadlineMonth = currentMonth + 2,
-        RewardPoints = 10,
-        FineCredits = 5
-    };
-
-    public static List<DilemmaModel> PreviewGetCurrentDilemmas(int currentMonth) => new()
-    {
+        new()
+        {
+            Code = "I-01",
+            Title = "Place two solar panels",
+            Assignment = "Agree with the other organizations and place two solar panels.",
+            Category = DilemmaCategory.Guided,
+            DurationMonths = 2,
+            RewardPoints = 100,
+            FineCredits = 15,
+            RequiredInstallation = InstallationType.SolarPanel,
+            RequiredCount = 2
+        },
         new()
         {
             Code = "I-02",
             Title = "Place two charging points",
-            Assignment = "Place two charging points for electric cars.",
+            Assignment = "Agree with the other organizations and place two charging points.",
             Category = DilemmaCategory.Guided,
-            DeadlineMonth = currentMonth + 1,
-            RewardPoints = 10,
-            FineCredits = 5,
-            Status = DilemmaStatus.Completed
-        },
-        new()
-        {
-            Code = "M-01",
-            Title = "Enough electricity with less sun",
-            Assignment = "Maintain enough electricity during a 30% solar-output reduction.",
-            Category = DilemmaCategory.Medium,
-            DeadlineMonth = currentMonth - 1,
-            RewardPoints = 25,
+            DurationMonths = 3,
+            RewardPoints = 150,
             FineCredits = 15,
-            Status = DilemmaStatus.Missed
+            RequiredInstallation = InstallationType.ChargingPoint,
+            RequiredCount = 2
         },
         new()
         {
             Code = "M-03",
-            Title = "Together 50% renewable electricity",
-            Assignment = "Together reach 50% renewable electricity production across campus.",
+            Title = "Shared solar field",
+            Assignment = "Together agree on a shared solar field and reach 25% renewable electricity across campus.",
             Category = DilemmaCategory.Medium,
             IsCollaborative = true,
-            DeadlineMonth = currentMonth,
-            RewardPoints = 30,
-            FineCredits = 15
-        },
-        new()
-        {
-            Code = "L-01",
-            Title = "70% renewable electricity",
-            Assignment = "Reach 70% renewable electricity production.",
-            Category = DilemmaCategory.LongTerm,
-            DeadlineMonth = currentMonth + 36,
-            RewardPoints = 60,
-            FineCredits = 30
-        },
-        new()
-        {
-            Code = "L-02",
-            Title = "Generation capacity of 130%",
-            Assignment = "Reach generation capacity of 130% of normal demand.",
-            Category = DilemmaCategory.LongTerm,
-            DeadlineMonth = currentMonth + 24,
-            RewardPoints = 50,
-            FineCredits = 25
+            Status = DilemmaStatus.ComingSoon
         }
     };
 }

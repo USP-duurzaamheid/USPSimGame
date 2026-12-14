@@ -16,6 +16,11 @@ public partial class DilemmaCard : ComponentBase
 
     protected bool IsUrgent => Dilemma.IsDueThisMonth(CurrentMonth);
 
+    protected bool IsComingSoon => Dilemma.Status == DilemmaStatus.ComingSoon;
+
+    protected string? CardClass =>
+        IsComingSoon ? "dilemma-card--soon" : IsMissed ? "dilemma-card--missed" : IsUrgent ? "dilemma-card--urgent" : null;
+
     protected string DeadlineLabel => CommonGameUtils.FormatMonthYear(Dilemma.DeadlineMonth, StartYear);
 
     protected string TimeLeftLabel
@@ -27,8 +32,7 @@ public partial class DilemmaCard : ComponentBase
             var monthsLeft = Dilemma.MonthsLeft(CurrentMonth);
             return monthsLeft switch
             {
-                0 => "Final month",
-                1 => "1 month left",
+                1 => "Final month",
                 < 24 => $"{monthsLeft} months left",
                 _ => $"{monthsLeft / 12} years left"
             };

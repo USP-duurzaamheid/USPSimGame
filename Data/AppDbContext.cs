@@ -316,6 +316,26 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
                 BaseConstructionTimeMonths = 1,
                 ConstructionTimeModifierPerUnit = 0.0,
                 IsEnabledByDefault = true
+            },
+            // A single charging point on one grid dot: 10 CC and 2 months to build (Game Journey design v5.1).
+            new PlannableLayerDefinition
+            {
+                Id = 7,
+                Key = "charging-point",
+                Name = "Charging Point",
+                Description = "A single charging point for electric cars placed on one grid dot.",
+                Category = MapLayerCategory.Infrastructure,
+                GeometryType = PlannableGeometryType.Point,
+                Icon = "bi-ev-station-fill",
+                DefaultColor = "#0f9d6b",
+                DefaultLineWidthPx = 2.0,
+                BaseInvestmentPoints = 10.0,
+                InvestmentPointsPerUnit = 0.0,
+                BaseMonthlyExpensePoints = 0.0,
+                MonthlyExpensePointsPerUnit = 0.0,
+                BaseConstructionTimeMonths = 2,
+                ConstructionTimeModifierPerUnit = 0.0,
+                IsEnabledByDefault = true
             }
         );
     }
